@@ -440,7 +440,10 @@ select
     \echo 'WAL send (':wal_send_count'):          ':wal_send_to
 
     \echo 'Synchronous commit:    ':synchronous_commit
-    \echo 'Sync. standby names:   ':synchronous_standby_names
+
+    \if :{?synchronous_standby_names}
+        \echo 'Sync. standby names:   ':synchronous_standby_names
+    \endif
 
     \if :{?shared_preload_libraries}
         \echo 'Shared preload libs:   ':shared_preload_libraries
