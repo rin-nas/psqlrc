@@ -25,13 +25,13 @@
 Используя файл [`~/.psqlrc`](https://postgrespro.ru/docs/postgresql/current/app-psql#APP-PSQL-FILES-PSQLRC) можно значительно улучшить приглашение.
 
 **Было:**
-```
+```text
 [postgres@redos1 ~]$ psql -q demo
 demo=#
 ```
 
 **Стало:**
-```
+```text
 [postgres@redos1 ~]$ psql -v pro=0 -q demo
 
 2026-06-05 14:43:10+03  postgres@redos1[192.168.23.239] /var/lib/pgsql
@@ -176,7 +176,7 @@ echo '*:*:*:psqlrc_user:my_secret' >> ~/.pgpass && chmod 600 ~/.pgpass
 <details>
 <summary>pg_hba.conf (показать/скрыть)</summary>
 
-```
+```text
 # ВНИМАНИЕ! Любые изменения должны быть согласованы с DBA!
 # TYPE   DATABASE        USER    ADDRESS    METHOD
 
@@ -279,7 +279,7 @@ rm -R ~/psqlrc && rm ~/.psqlrc
 <details>
 <summary>Без применения .psqlrc (показать/скрыть)</summary>
 
-```
+```text
 [postgres@redos1 ~]$ psql demo
 psql (18.3, server 17.9)
 Type "help" for help.
@@ -298,7 +298,7 @@ demo=#
 <details>
 <summary>С применением .psqlrc (показать/скрыть)</summary>
 
-```
+```text
 [postgres@redos1 ~]$ psql -v pro=1 demo
 ~/.psqlrc version: 697fd3f0  https://github.com/rin-nas/psqlrc
 
@@ -361,7 +361,7 @@ Postgres Pro (enterprise) 17.9.2 c3d046b75bf  postgres@[local]:5432/demo
 <details>
 <summary>С применением .psqlrc, мастер (показать/скрыть)</summary>
 
-```
+```text
 postgres@sdm18-1:~$ psql -v pro=1
 ~/.psqlrc version: 697fd3f0  https://github.com/rin-nas/psqlrc
 
@@ -410,7 +410,7 @@ Postgres Pro (shardman) 18.3.3 fbc0896965c  postgres@[local]:5432/postgres
 <details>
 <summary>С применением .psqlrc, реплика (показать/скрыть)</summary>
 
-```
+```text
 postgres@sdm18-4:~$ psql -v pro=1
 ~/.psqlrc version: 697fd3f0  https://github.com/rin-nas/psqlrc
 
@@ -462,7 +462,7 @@ Postgres Pro (shardman) 18.3.3 fbc0896965c  postgres@[local]:5432/postgres
 <details>
 <summary>:W (показать/скрыть)</summary>
 
-```
+```text
 2026-11-03 14:13:42+00  postgres@dprs-ent-1[192.168.22.104] /home/postgres
 Postgres Pro (enterprise) 18.6.2 23d8f3b  postgres@127.0.0.1:5432/postgres
 =# :W
@@ -502,7 +502,7 @@ Time: 4.442 ms
 <details>
 <summary>:A (показать/скрыть)</summary>
 
-```
+```text
 2026-08-18 11:54:05+00  postgres@dprs-ent-2[192.168.20.152] /home/postgres
 Postgres Pro (enterprise) 18.4.1 2a1f89e2632  postgres@[local]:5432/biha_db
 =# :A
@@ -535,7 +535,7 @@ Time: 1.478 ms
 <details>
 <summary>:T (показать/скрыть)</summary>
 
-```
+```text
 postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_user -P title="Cluster topology at ($(date --rfc-3339=seconds | sed 's/:00$//'))" psqlrc_db
                                                                                       Cluster topology at (2026-08-22 19:47:37+00)
 ┌─────────┬─────────┬────────────────┬────────────────┬───────────┬──────────┬────────────┬─────────────────────────────────┬────────────────────┬───────────┬──────────────┬───────────────┬─────────────┬─────────────┐
@@ -583,7 +583,7 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 
 Если [BiHA](https://postgrespro.ru/docs/enterprise/current/biha-reference) находится в сервисном режиме, то перед таблицей будет показано предупреждение об этом.  
 
-```
+```text
 postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/B.psql -U biha_replication_user -P title="BiHA cluster state and config" biha_db'
            BiHA cluster state and config
 ┌────────────────┬─────────────────────────────────┐
@@ -614,7 +614,7 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/B.psql -U biha_repl
 ```
 Если для BiHA настроены функции обратного вызова (callbacks), то под таблицей будет показана соответствующая таблица.
 
-```
+```text
 2026-10-08 23:35:46+03  postgres@sdm18-1[192.168.22.146] /home/postgres
 Postgres Pro (shardman) 18.6.1 fafc0ffe4f6  postgres@[local]:5432/postgres
 =# :B
@@ -684,7 +684,7 @@ Time: 0.225 ms
 
 Комбинация команд `:T` и `:B` для оперативного мониторинга.
 
-```
+```text
 postgres@dprs-ent-2:~$ psql -v pro=0 -v emoji=0 -q -f ~/psqlrc/commands/TB.psql -U biha_replication_user -P title="BiHA topology, cluster state, config" biha_db
                                                    BiHA topology, cluster state, config
 ┌──────────────────┬──────┬─────────────┬────────┬─────────────┬──────────────┬──────────────────┬───────────────┬───────────────────────────────┐
