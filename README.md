@@ -113,7 +113,7 @@ psql -v pro=0 -v emoji=0 -q -f ~/psqlrc/commands/TB.psql -U biha_replication_use
 * `:B` — [BiHA](https://postgrespro.ru/docs/enterprise/current/biha-reference): состояние и конфигурация узлов кластера.
 * `:TB` — [BiHA](https://postgrespro.ru/docs/enterprise/current/biha-reference): топология, состояние, конфигурация узлов кластера.
 
-Протоколирование:
+Отображение протоколов работы СУБД в табличном виде:
 * `:LOG0` — Postgres current server log, last 1000 lines.
 * `:LOG1` — Postgres current server log.
 * `:LOG2` — Postgres previous (2) server log.
