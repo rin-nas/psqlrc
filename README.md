@@ -89,15 +89,26 @@ psql -v pro=0 -v emoji=0 -q -f ~/psqlrc/commands/TB.psql -U biha_replication_use
 
 Короткие команды — это сценарии `psql`, в которых выполняется один или несколько SQL запросов и выводится результат их выполнения в виде таблиц и/или сообщений.
 
+Основные команды:
 * `:H` — помощь и полный список коротких команд
-* `:W` — информация о текущем пользователе, сессии, схеме и т.д.
+* `:W` — информация о текущей базе, расширениях, пользователе, сессии, схеме, версии ОС и СУБД, IP адресах и т.д.
 * `:A` — агрегированная информация из `pg_stat_activity`.
 * `:T` — топология кластера СУБД. Возвращает серверы: мастер и зависимые реплики, включая каскадные.
   Для каждой реплики имеется детализированная информация о размере и длительности отставания от зависимых серверов.
   Запускать лучше на мастере, но это не обязательно.
 * `:B` — [BiHA](https://postgrespro.ru/docs/enterprise/current/biha-reference): состояние и конфигурация узлов кластера.
 * `:TB` — [BiHA](https://postgrespro.ru/docs/enterprise/current/biha-reference): топология, состояние, конфигурация узлов кластера.
-* `:LOG` — Postgres server log, last 1000 lines.
+
+Протоколирование:
+* `:LOG0` — Postgres current server log, last 1000 lines.
+* `:LOG1` — Postgres current server log.
+* `:LOG2` — Postgres previous (2) server log.
+* `:LOG3` — Postgres previous (3) server log.
+* ...
+* `:LOG7` — Postgres previous (7) server log.
+
+Прочее:
+* `:INSTALL`, `:REINSTALL`, `:UNINSTALL` — (re/un)install some database objects (required to run some short commands).
 
 Для выполнения команды просто введите её в приглашении `psql` и нажмите клавишу `Enter`.
 
