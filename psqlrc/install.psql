@@ -1,7 +1,7 @@
 \include :script_dir/quiet_in.psql
-    SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'psqlrc_role') AS psqlrc_role_exists \gset
-    SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'psqlrc_user') AS psqlrc_user_exists \gset
-    select exists (select from pg_namespace where nspname = 'pro') as schema_pro_exists \gset
+    SELECT EXISTS (SELECT FROM pg_roles     WHERE rolname = 'psqlrc_role') AS psqlrc_role_exists \gset
+    SELECT EXISTS (SELECT FROM pg_roles     WHERE rolname = 'psqlrc_user') AS psqlrc_user_exists \gset
+    SELECT EXISTS (SELECT FROM pg_namespace WHERE nspname = 'pro')         AS schema_pro_exists  \gset
 \include :script_dir/quiet_out.psql
 
 ------------------------------------------------------------------------------------------------------------------------

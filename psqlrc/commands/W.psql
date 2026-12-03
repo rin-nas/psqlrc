@@ -8,8 +8,9 @@ with t as (
     select now()::timestamptz(0)::text as "now()",
            pg_backend_pid()      as "pg_backend_pid()",
            version()             as "version()",
-           (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_version' limit 1) as pgpro_version,
-           (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_build'   limit 1) as pgpro_build,
+           (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_version'               limit 1) as pgpro_version,
+           (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_build'                 limit 1) as pgpro_build,
+           (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_trial_expiration_date' limit 1) as pgpro_trial_expiration_date,
            coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = CURRENT_ROLE), false) as is_superuser,
            CURRENT_USER          as "CURRENT_USER", -- = CURRENT_ROLE
            SESSION_USER          as "SESSION_USER",
