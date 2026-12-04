@@ -12,4 +12,4 @@
 \echo '...'
 \echo ':LOG7 — Postgres previous (7) server log.'
 \echo
-\echo ':INSTALL, :REINSTALL, :UNINSTALL — (re/un)install some database objects (required to run some short commands).
+\echo ':INSTALL, :REINSTALL, :UNINSTALL — (re/un)install some database objects (required to run some short commands).'
