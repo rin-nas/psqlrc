@@ -58,19 +58,19 @@ select
     ) as U&"can_be_leader\000Acan_vote",
 
     concat_ws('    ',
-        (pg_settings->>'biha.autorewind')::bool,
-        (pg_settings->>'biha.autowaltrim')::bool,
-        (pg_settings->>'biha.wal_validation')::bool
-    ) as U&"autorewind autowaltrim\000Awal_validation",
+        (t.pg_settings->>'biha.autorewind')::bool,
+        (t.pg_settings->>'biha.autowaltrim')::bool,
+        (t.pg_settings->>'biha.wal_validation')::bool
+    ) as U&"rewind waltrim\000Awal_validation",
 
-    case when is_primary then regexp_replace(pg_settings->>'synchronous_standby_names', '\m[a-z_]+_(?=\d)', 'id=', 'g')
+    case when is_primary then regexp_replace(t.pg_settings->>'synchronous_standby_names', '\m[a-z_]+_(?=\d)', 'id=', 'g')
          else concat(
-                           pro.size_pretty(last_lsn  - sent_lsn),   -- data sending WAL stream to replica via network by walsender
-                  ' + ' || pro.size_pretty(sent_lsn  - write_lsn),  -- data receiving WAL stream on replica from network by walreciever
-                  ' + ' || pro.size_pretty(write_lsn - flush_lsn),  -- data writing WAL on disk on replica by walreciever
-                  ' + ' || pro.size_pretty(flush_lsn - replay_lsn), -- data applying (replaying) WAL as a recovery process
-                  ' = ' || case when (last_lsn - replay_lsn) > 1024*1024*100 then :'symbol_warning' || ' ' else '' end
-                        || pro.size_pretty(last_lsn  - replay_lsn)  -- total
+                           pro.size_pretty(t.last_lsn  - t.sent_lsn),   -- data sending WAL stream to replica via network by walsender
+                  ' + ' || pro.size_pretty(t.sent_lsn  - t.write_lsn),  -- data receiving WAL stream on replica from network by walreciever
+                  ' + ' || pro.size_pretty(t.write_lsn - t.flush_lsn),  -- data writing WAL on disk on replica by walreciever
+                  ' + ' || pro.size_pretty(t.flush_lsn - t.replay_lsn), -- data applying (replaying) WAL as a recovery process
+                  ' = ' || case when (t.last_lsn - t.replay_lsn) > 1024*1024*100 then :'symbol_warning' || ' ' else '' end
+                        || pro.size_pretty(t.last_lsn  - t.replay_lsn)  -- total
               )
     end as U&"lag_size\000Asend+write+flush+replay=total"
 
@@ -96,8 +96,8 @@ left join coalesce(
     || ' ' || pro.interval_pretty(p.abs_ping_time_diff)
 ) as ping_time_diff_pretty on true
 cross join coalesce(
-   case when s.state = 'LEADER_RO'  then :'symbol_hollow_red'
-        when s.state in ('LEADER_RW', 'FOLLOWER', 'FRONT_FOLLOWER') then :'symbol_green'
+   case when s.state = 'LEADER_RO'  then :'symbol_half_red'
+        when s.state in ('LEADER_RW', 'FOLLOWER', 'FRONT_FOLLOWER') then (case when c.flw_ro then :'symbol_green' else :'symbol_half_green' end)
         when s.state = 'REFEREE'    then :'symbol_blue'
         when s.state = 'NODE_ERROR' then :'symbol_red'
         when s.state = 'UNKNOWN'    then :'symbol_white'
