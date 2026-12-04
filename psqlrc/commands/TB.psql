@@ -57,7 +57,13 @@ select
         c.can_vote
     ) as U&"can_be_leader\000Acan_vote",
 
-    case when is_primary then regexp_replace(guc_primary->>'synchronous_standby_names', '\m[a-z_]+_(?=\d)', 'id=', 'g')
+    concat_ws('    ',
+        (pg_settings->>'biha.autorewind')::bool,
+        (pg_settings->>'biha.autowaltrim')::bool,
+        (pg_settings->>'biha.wal_validation')::bool
+    ) as U&"autorewind autowaltrim\000Awal_validation",
+
+    case when is_primary then regexp_replace(pg_settings->>'synchronous_standby_names', '\m[a-z_]+_(?=\d)', 'id=', 'g')
          else concat(
                            pro.size_pretty(last_lsn  - sent_lsn),   -- data sending WAL stream to replica via network by walsender
                   ' + ' || pro.size_pretty(sent_lsn  - write_lsn),  -- data receiving WAL stream on replica from network by walreciever

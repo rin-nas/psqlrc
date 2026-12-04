@@ -112,24 +112,29 @@ m as (
            $sql$
                with guc as (
                    select
-                       -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-PRIMARY
-                       -- Главный сервер. Эти параметры можно задать на главном/ведущем сервере, который должен передавать данные репликации одному или нескольким ведомым.
-                       jsonb_object_agg_strict(name, nullif(trim(setting), '')) filter (where name in ('synchronous_standby_names',
-                                                                                                       'synchronized_standby_slots')) as primary,
-
-                       -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-STANDBY
-                       -- Ведомые серверы. Эти параметры управляют поведением ведомого сервера, который будет получать данные репликации. На ведущем сервере они не играют никакой роли.
-                       jsonb_object_agg_strict(name, nullif(trim(setting), '')) filter (where name in ('primary_conninfo',
-                                                                                                       'primary_slot_name',
-                                                                                                       'hot_standby',
-                                                                                                       'max_standby_archive_delay',
-                                                                                                       'max_standby_streaming_delay',
-                                                                                                       'wal_receiver_status_interval',
-                                                                                                       'hot_standby_feedback',
-                                                                                                       'wal_receiver_timeout',
-                                                                                                       'wal_retrieve_retry_interval',
-                                                                                                       'recovery_min_apply_delay',
-                                                                                                       'sync_replication_slots')) as replica
+                       jsonb_object_agg_strict(name, nullif(trim(setting), '')) filter (where name in (
+                               -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-PRIMARY
+                               -- Главный сервер. Эти параметры можно задать на главном/ведущем сервере, который должен передавать данные репликации одному или нескольким ведомым.
+                               'synchronous_standby_names',
+                               'synchronized_standby_slots',
+                               -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-STANDBY
+                               -- Ведомые серверы. Эти параметры управляют поведением ведомого сервера, который будет получать данные репликации. На ведущем сервере они не играют никакой роли.
+                               'primary_conninfo',
+                               'primary_slot_name',
+                               'hot_standby',
+                               'max_standby_archive_delay',
+                               'max_standby_streaming_delay',
+                               'wal_receiver_status_interval',
+                               'hot_standby_feedback',
+                               'wal_receiver_timeout',
+                               'wal_retrieve_retry_interval',
+                               'recovery_min_apply_delay',
+                               'sync_replication_slots',
+                               -- https://postgrespro.ru/docs/enterprise/current/biha-reference#BIHA-OPTIONAL-CONFIGURATION-PARAMETERS
+                               'biha.autorewind',
+                               'biha.autowaltrim',
+                               'biha.wal_validation'
+                       )) as pg_settings
                    from pg_settings
                )
                select
@@ -142,14 +147,13 @@ m as (
                        (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_version' limit 1),
                        version()
                    ) as pg_version,
-                   guc.primary as guc_primary,
-                   guc.replica as guc_replica,
+                   guc.pg_settings  as pg_settings,
                    ping.remote_addr as ping_remote_addr,
                    ping.latency     as ping_latency,
                    ping.time_diff   as ping_time_diff
                from guc,
                     pro.ping(
-                        regexp_replace(guc.replica->>'primary_conninfo', '\m(application_name|connect_timeout)=\S*', '', 'g')
+                        regexp_replace(guc.pg_settings->>'primary_conninfo', '\m(application_name|connect_timeout)=\S*', '', 'g')
                         || ' application_name=cluster_topology_ping connect_timeout=3'
                     ) as ping
            $sql$,
@@ -160,8 +164,7 @@ m as (
                   load_uptime  interval,
                   pause_state  text,
                   pg_version   text,
-                  guc_primary  jsonb,
-                  guc_replica  jsonb,
+                  pg_settings  jsonb,
                   ping_remote_addr inet,
                   ping_latency   interval,
                   ping_time_diff interval
@@ -179,7 +182,7 @@ select
 
     coalesce(
         (select h.host from h where h.addr = p.ping_remote_addr limit 1),
-        (regexp_match(p.guc_replica->>'primary_conninfo', '\mhost=(\S+)'))[1] -- нет гарантии, что будет хост, а не IP
+        (regexp_match(p.pg_settings->>'primary_conninfo', '\mhost=(\S+)'))[1] -- нет гарантии, что будет хост, а не IP
     ) as parent_host,
 
     -- p.parent_addr использовать нельзя, т.к. в значении может быть локальный IP 127.0.0.1, если этот запрос
@@ -196,8 +199,7 @@ select
     p.last_lsn, p.receive_uptime, p.reply_ago,
     p.started_at, p.start_uptime, p.loaded_at, p.load_uptime,
     p.pause_state, p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)+'))[1]) as pg_version_dot, -- X.Y[.Z]
-    p.guc_primary, p.guc_replica,
-    p.ping_latency, p.ping_time_diff,
+    p.pg_settings, p.ping_latency, p.ping_time_diff,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
      coalesce(
