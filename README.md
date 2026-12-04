@@ -564,7 +564,7 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 1. `reply_ago` — показывает сколько времени прошло с момента последнего ответа реплики
 1. `feedback` — показывает значение параметра `hot_standby_feedback`
 1. `start_uptime`, `load_uptime` — показывает сколько времени прошло с момента (ре)старта сервера, (пере)загрузки конфигурации сервера
-1. `hold_wal_size` — показывает сохранённый размер WAL, удерживаемый слотом (`pg_last_wal_receive_lsn() - pg_replication_slots.restart_lsn`)
+1. `hold_wal_size` — показывает сохранённый размер WAL, удерживаемый слотом (`(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) - pg_replication_slots.restart_lsn`)
 1. `safe_wal_size` — показывает предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
 
 Условия отображения предупреждения ⚠️:

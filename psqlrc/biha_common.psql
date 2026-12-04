@@ -24,7 +24,7 @@
     По умолчанию для `biha.minnodes` берется значение `biha.nquorum`.
     Чтобы избежать ситуации split-brain, оба параметра рекомендуется задать как (общее число узлов + 1) / 2, округленное в большую сторону.
     Тогда при разделении сети лидер, оказавшись в меньшинстве, перестанет принимать запросы на запись, а большинство узлов выберет нового лидера.
-    Однако при четном числе узлов имеет смысл задать biha.minnodes как ровно половину от общего числа узлов,
+    Однако при чётном числе узлов имеет смысл задать biha.minnodes как ровно половину от общего числа узлов,
     чтобы разделение на две равные части не повлияло на работу лидера.
     */
     with t as (
@@ -38,16 +38,12 @@
         from biha.config() as c
         join biha.nodes() as n on n.id = c.id
     )
-    , s as (
-        select
-            *,
-            nquorum  != nquorum_expected  as nquorum_error,
-            minnodes != minnodes_expected as minnodes_error,
-            total_nodes = 2               as referee_need
-        from t
-    )
-    select *
-    from s
+    select
+        *,
+        nquorum  != nquorum_expected  as nquorum_error,
+        minnodes != minnodes_expected as minnodes_error,
+        total_nodes = 2               as referee_need
+    from t
     order by referee_need desc, nquorum_error desc, minnodes_error desc
     limit 1
     \gset biha_
