@@ -100,7 +100,9 @@ select
     concat(
         slot_name,
         E'\n',
-        concat(wal_status, ', reason:' || invalidation_reason, ', since:' || inactive_since::timestamptz(0)::text)
+        concat(concat_ws(' ', e1.wal_status_symbol, wal_status),
+               ', reason:' || invalidation_reason,
+               ', since:' || inactive_since::timestamptz(0)::text)
     ) as U&"slot_name\000Awal_status",
 
     concat(
@@ -114,6 +116,13 @@ select
 
 from pro.cluster_topology() as t
 cross join greatest(t.ping_time_diff, t.ping_time_diff * -1) as p(abs_ping_time_diff)
+cross join coalesce(
+    case when t.wal_status = 'reserved'   then :'symbol_green'    -- объём требуемых файлов вписывается в max_wal_size.
+         when t.wal_status = 'extended'   then :'symbol_yellow'   -- что предел max_wal_size превышен, но файлы всё ещё сохраняются, потому что вписываются в wal_keep_size или нужны слоту репликации.
+         when t.wal_status = 'unreserved' then :'symbol_half_red' -- для слота больше не сохраняются требуемые файлы WAL и некоторые из них будут удалены при следующей контрольной точке.
+         when t.wal_status = 'lost'       then :'symbol_red'      -- данный слот уже нельзя использовать.
+    end
+) e1(wal_status_symbol)
 order by t.level, t.sync_state desc, t.state;
 
 \unset title
