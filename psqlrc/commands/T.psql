@@ -43,8 +43,10 @@ select
     ) as U&"host\000Aaddr",
 
     concat(
+        -- сетевая задержка между серверами `host` и `parent_host`:
         case when ping_latency       > '100ms'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(ping_latency),
         E'\n',
+        -- разница во времени между серверами `host` и `parent_host`:
         case when abs_ping_time_diff > '100ms'::interval then :'symbol_warning' || ' ' else '' end || lpad(pro.interval_pretty(abs_ping_time_diff), length('time_diff'), ' ')
     ) as U&"ping\000Atime_diff",
 
@@ -80,21 +82,21 @@ select
     ) as U&"lag_time\000Awrite<flush<replay",
 
     concat(
-        pro.interval_pretty(reply_ago),
+        pro.interval_pretty(reply_ago),  -- сколько времени прошло с момента последнего ответа реплики
         E'\n',
         case when not is_primary then (pg_settings->>'hot_standby_feedback')::bool end
     ) as U&"reply_ago\000Afeedback",
 
     concat(
-        lpad(pro.interval_pretty(start_uptime), 12, ' '),
+        lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера
         E'\n',
-        lpad(pro.interval_pretty(load_uptime),  12, ' ')
+        lpad(pro.interval_pretty(load_uptime),  12, ' ')   -- сколько времени прошло с момента (пере)загрузки конфигурации сервера
     ) as U&"start_uptime\000Aload_uptime",
 
     concat(
-        pro.size_pretty(last_lsn - restart_lsn),
+        pro.size_pretty(last_lsn - restart_lsn),  -- сохранённый размер WAL, удерживаемый слотом
         E'\n',
-        pro.size_pretty(safe_wal_size)
+        pro.size_pretty(safe_wal_size) -- предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
     ) as U&"hold_wal_size\000Asafe_wal_size",
 
     concat(
