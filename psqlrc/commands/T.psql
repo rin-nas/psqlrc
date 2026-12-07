@@ -47,7 +47,7 @@ select
         case when ping_latency       > '100ms'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(ping_latency),
         E'\n',
         -- разница во времени между серверами `host` и `parent_host`:
-        case when abs_ping_time_diff > '100ms'::interval then :'symbol_warning' || ' ' else '' end || lpad(pro.interval_pretty(abs_ping_time_diff), length('time_diff'), ' ')
+        lpad(case when abs_ping_time_diff > '100ms'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(abs_ping_time_diff), length('time_diff'), ' ')
     ) as U&"ping\000Atime_diff",
 
     concat(
