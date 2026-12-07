@@ -8,6 +8,7 @@
 \set TB  '\\include :script_dir/commands/TB.psql'
 
 -- протоколы работы СУБД
+\set LOG  '\\include :script_dir/commands/H.psql'
 \set LOG0 '\\include :script_dir/commands/LOG0.psql'
 \set LOG1 '\\include :script_dir/commands/LOG1.psql'
 \set LOG2 '\\include :script_dir/commands/LOG2.psql'
