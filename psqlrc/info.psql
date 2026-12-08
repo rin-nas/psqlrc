@@ -64,7 +64,7 @@ select
                   select
                       case when gi < '1ms'::interval then '0'
                            when gi <  '1s'::interval then to_char(r.replay_lag, 'FMMS')::int::text || 'ms'
-                           when gi < '10s'::interval then regexp_replace(round(extract(epoch from r.replay_lag), 2)::text, '\.0*$', '') || 's'
+                           when gi < '10s'::interval then regexp_replace(round(extract(epoch from r.replay_lag), 2)::text, '\.00$|(\.[1-9])0$', '\1') || 's'
                            when gi <  '1m'::interval then to_char(r.replay_lag, 'FMSS"s"')
                            when gi <  '1h'::interval then to_char(r.replay_lag, 'FMMI"m" FMSS"s"')
                            when gi <  '1d'::interval then to_char(r.replay_lag, 'FMHH24"h" FMMI"m"')
@@ -98,7 +98,7 @@ select
                        select
                            case when gi < '1ms'::interval then '0'
                                 when gi <  '1s'::interval then to_char(total_lag_time, 'FMMS')::int::text || 'ms'
-                                when gi < '10s'::interval then regexp_replace(round(extract(epoch from total_lag_time), 2)::text, '\.0*$', '') || 's'
+                                when gi < '10s'::interval then regexp_replace(round(extract(epoch from total_lag_time), 2)::text, '\.00$|(\.[1-9])0$', '\1') || 's'
                                 when gi <  '1m'::interval then to_char(total_lag_time, 'FMSS"s"')
                                 when gi <  '1h'::interval then to_char(total_lag_time, 'FMMI"m" FMSS"s"')
                                 when gi <  '1d'::interval then to_char(total_lag_time, 'FMHH24"h" FMMI"m"')
