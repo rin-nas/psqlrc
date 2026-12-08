@@ -37,8 +37,8 @@ select
     coalesce(sync_state, '') as mode,
 
     concat_ws(' ',
-        ping_latency_pretty,
-        repeat(' ', length('time_diff') - length(ping_latency_pretty || ping_time_diff_pretty) - 1) || ping_time_diff_pretty
+        ping_latency_pretty,  -- сетевая задержка между серверами `host` и `parent_host`
+        ping_time_diff_pretty -- разница во времени между серверами `host` и `parent_host`
     ) as U&"ping\000Atime_diff",
 
     concat_ws('    ',

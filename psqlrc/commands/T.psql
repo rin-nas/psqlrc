@@ -43,11 +43,9 @@ select
     ) as U&"host\000Aaddr",
 
     concat(
-        -- сетевая задержка между серверами `host` и `parent_host`:
-        case when ping_latency       > '100ms'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(ping_latency),
+        ping_latency_pretty,  -- сетевая задержка между серверами `host` и `parent_host`
         E'\n',
-        -- разница во времени между серверами `host` и `parent_host`:
-        lpad(case when abs_ping_time_diff > '100ms'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(abs_ping_time_diff), length('time_diff'), ' ')
+        ping_time_diff_pretty -- разница во времени между серверами `host` и `parent_host`
     ) as U&"ping\000Atime_diff",
 
     concat(
@@ -117,7 +115,21 @@ select
     ) as U&"slot_type\000Aactive temp"
 
 from pro.cluster_topology() as t
+cross join coalesce(
+    case when t.ping_latency <  '50ms'::interval then :'symbol_green'
+         when t.ping_latency < '100ms'::interval then :'symbol_yellow'
+         else :'symbol_red'
+    end
+    || ' ' || pro.interval_pretty(t.ping_latency)
+) as ping_latency_pretty
 cross join greatest(t.ping_time_diff, t.ping_time_diff * -1) as p(abs_ping_time_diff)
+cross join coalesce(
+    case when abs_ping_time_diff <  '50ms'::interval then :'symbol_green'
+         when abs_ping_time_diff < '100ms'::interval then :'symbol_yellow'
+         else :'symbol_red'
+    end
+    || ' ' || pro.interval_pretty(p.abs_ping_time_diff)
+) as ping_time_diff_pretty
 cross join coalesce(
     case when t.wal_status = 'reserved'   then :'symbol_green'    -- объём требуемых файлов вписывается в max_wal_size.
          when t.wal_status = 'extended'   then :'symbol_yellow'   -- предел max_wal_size превышен, но файлы всё ещё сохраняются, потому что вписываются в wal_keep_size или нужны слоту репликации.
