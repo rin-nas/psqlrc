@@ -102,7 +102,7 @@ case "$LOG_FILE_EXT" in
 esac
 
 if test "$2" = 'log'; then
-    $COMMAND "$LOG_FILE" | sed -E -f "$SCRIPT_DIR/log_read.sed"
+    $COMMAND "$LOG_FILE" | sed -z -E -f "$SCRIPT_DIR/log_read.sed"
 elif command -v sed > /dev/null 2>&1; then
     $COMMAND "$LOG_FILE" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' # Removes ANSI escape sequences, include colors
 else
