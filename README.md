@@ -538,23 +538,23 @@ Time: 1.478 ms
 ```text
 postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_user -P title="Cluster topology at ($(date --rfc-3339=seconds | sed 's/:00$//'))" psqlrc_db
                                                                                       Cluster topology at (2026-08-22 19:47:37+00)
-┌─────────┬─────────┬────────────────┬────────────────┬───────────┬──────────┬────────────┬─────────────────────────────────┬────────────────────┬───────────┬──────────────┬───────────────┬─────────────┬─────────────┐
-│ level ↓ │  role   │  parent_host   │      host      │   ping    │  mode ↑  │  state ↓   │            lag_size             │      lag_time      │ reply_ago │ start_uptime │ hold_wal_size │  slot_name  │  slot_type  │
-│         │ version │  parent_addr   │      addr      │ time_diff │ priority │            │  send+write+flush+replay=total  │ write<flush<replay │ feedback  │ load_uptime  │ safe_wal_size │ wal_status  │ active temp │
-├─────────┼─────────┼────────────────┼────────────────┼───────────┼──────────┼────────────┼─────────────────────────────────┼────────────────────┼───────────┼──────────────┼───────────────┼─────────────┼─────────────┤
-│    1    │ primary │                │ dprs-ent-2     │           │          │            │ SSN: ANY 1 (biha_node_1         │                    │           │   10d 3h 55m │               │             │             │
-│         │ 18.4.1  │                │ 192.168.20.152 │           │          │            │ ,biha_node_2)                   │                    │           │    8d 7h 31m │               │             │             │
-│         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    2    │ replica │ dprs-ent-2     │ dprs-ent-1     │ 1ms       │ quorum   │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.52s     │   19d 2h 27m │ 0             │ biha_node_1 │ physical    │
-│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.104 │       3ms │ 1        │ not paused │                                 │                    │ f         │    8d 7h 29m │ 5134 MB       │ 🟢 reserved │ t f         │
-│         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    2    │ replica │ dprs-ent-2     │ dprs-ent-3     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 1ms < 6.9s     │ 2.51s     │   26d 2h 47m │ 0             │ biha_node_3 │ physical    │
-│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.145 │       5ms │ 0        │ not paused │                                 │                    │ f         │    8d 7h 27m │ 5134 MB       │ 🟢 reserved │ t f         │
-│         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    3    │ replica │ dprs-ent-3     │ dprs-ent-4     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.63s     │   10d 3h 54m │ 0             │ biha_node_4 │ physical    │
-│         │ 18.4.1  │ 192.168.22.145 │ 192.168.22.86  │       8ms │ 0        │ not paused │                                 │                    │ f         │   10d 3h 47m │ 52 GB         │ 🟢 reserved │ t f         │
-│         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-└─────────┴─────────┴────────────────┴────────────────┴───────────┴──────────┴────────────┴─────────────────────────────────┴────────────────────┴───────────┴──────────────┴───────────────┴─────────────┴─────────────┘
+┌─────────┬─────────┬────────────────┬────────────────┬───────────┬──────────┬───────────────┬─────────────────────────────────┬────────────────────┬───────────┬──────────────┬───────────────┬─────────────┬─────────────┐
+│ level ↓ │  role   │  parent_host   │      host      │   ping    │  mode ↑  │  wal_state ↓  │            lag_size             │      lag_time      │ reply_ago │ start_uptime │ hold_wal_size │  slot_name  │  slot_type  │
+│         │ version │  parent_addr   │      addr      │ time_diff │ priority │  wal_replay   │  send+write+flush+replay=total  │ write<flush<replay │ feedback  │ load_uptime  │ safe_wal_size │ wal_status  │ active temp │
+├─────────┼─────────┼────────────────┼────────────────┼───────────┼──────────┼───────────────┼─────────────────────────────────┼────────────────────┼───────────┼──────────────┼───────────────┼─────────────┼─────────────┤
+│    1    │ primary │                │ dprs-ent-2     │           │          │               │ SSN: ANY 1 (biha_node_1         │                    │           │   10d 3h 55m │               │             │             │
+│         │ 18.4.1  │                │ 192.168.20.152 │           │          │               │ ,biha_node_2)                   │                    │           │    8d 7h 31m │               │             │             │
+│         │         │                │                │           │          │               │                                 │                    │           │              │               │             │             │
+│    2    │ replica │ dprs-ent-2     │ dprs-ent-1     │ 1ms       │ quorum   │ 🟢 streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.52s     │   19d 2h 27m │ 0             │ biha_node_1 │ physical    │
+│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.104 │       3ms │ 1        │ 🟢 not paused │                                 │                    │ f         │    8d 7h 29m │ 5134 MB       │ 🟢 reserved │ t f         │
+│         │         │                │                │           │          │               │                                 │                    │           │              │               │             │             │
+│    2    │ replica │ dprs-ent-2     │ dprs-ent-3     │ 1ms       │ async    │ 🟢 streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 1ms < 6.9s     │ 2.51s     │   26d 2h 47m │ 0             │ biha_node_3 │ physical    │
+│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.145 │       5ms │ 0        │ 🟢 not paused │                                 │                    │ f         │    8d 7h 27m │ 5134 MB       │ 🟢 reserved │ t f         │
+│         │         │                │                │           │          │               │                                 │                    │           │              │               │             │             │
+│    3    │ replica │ dprs-ent-3     │ dprs-ent-4     │ 1ms       │ async    │ 🟢 streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.63s     │   10d 3h 54m │ 0             │ biha_node_4 │ physical    │
+│         │ 18.4.1  │ 192.168.22.145 │ 192.168.22.86  │       8ms │ 0        │ 🟢 not paused │                                 │                    │ f         │   10d 3h 47m │ 52 GB         │ 🟢 reserved │ t f         │
+│         │         │                │                │           │          │               │                                 │                    │           │              │               │             │             │
+└─────────┴─────────┴────────────────┴────────────────┴───────────┴──────────┴───────────────┴─────────────────────────────────┴────────────────────┴───────────┴──────────────┴───────────────┴─────────────┴─────────────┘
 ```
 
 Описание некоторых колонок таблицы: 
@@ -566,6 +566,16 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 1. `start_uptime`, `load_uptime` — сколько времени прошло с момента (ре)старта сервера, (пере)загрузки конфигурации сервера
 1. `hold_wal_size` — сохранённый размер WAL, удерживаемый слотом (`(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) - pg_replication_slots.restart_lsn`)
 1. `safe_wal_size` — предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
+1. `wal_state`:
+   * 🟡 `startup` — Передатчик WAL запускается.
+   * ⭕ `catchup` — Подключённый к этому передатчику WAL ведомый сервер догоняет ведущий.
+   * 🟢 `streaming` — Передатчик WAL транслирует изменения после того, как подключённый к нему ведомый сервер нагнал ведущий.
+   * 🔵 `backup` — Передатчик WAL передаёт резервную копию.
+   * 🟡 `stopping` — Передатчик WAL останавливается.
+1. `wal_replay`:
+   * 🟢 `not paused` — приостановка не запрашивалась
+   * 🟡 `pause requested` — получен запрос на приостановку
+   * 🔴 `paused` — восстановление приостановлено
 1. `wal_status`:
    * 🟢 `reserved` — объём требуемых файлов вписывается в max_wal_size.
    * 🟡 `extended` — предел max_wal_size превышен, но файлы всё ещё сохраняются, потому что вписываются в wal_keep_size или нужны слоту репликации.
@@ -578,8 +588,6 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 1. если `ping_latency` > 100ms
 1. если `ping_time_diff` > 100ms
 1. если отставание реплики > 100 MB или 30s
-1. если `state` отличается от значения "streaming"
-1. если `pause_state` отличается от значения "not paused"
 1. если версии узлов отличаются
 
 </details>

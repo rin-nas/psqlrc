@@ -142,7 +142,7 @@ m as (
                    now() - pg_postmaster_start_time() as start_uptime,
                    pg_conf_load_time()                as loaded_at,
                    now() - pg_conf_load_time()        as load_uptime,
-                   case when pg_is_in_recovery() then pg_get_wal_replay_pause_state() end as pause_state, -- not paused / pause requested / paused
+                   case when pg_is_in_recovery() then pg_get_wal_replay_pause_state() end as wal_replay_pause_state, -- not paused / pause requested / paused
                    coalesce(
                        (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_version' limit 1),
                        version()
@@ -162,7 +162,7 @@ m as (
                   start_uptime interval,
                   loaded_at    timestamptz,
                   load_uptime  interval,
-                  pause_state  text,
+                  wal_replay_pause_state text,
                   pg_version   text,
                   pg_settings  jsonb,
                   ping_remote_addr inet,
@@ -194,12 +194,13 @@ select
         (p.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
     ) as host,
 
-    a.addr,
-    p.port,
+    a.addr, p.port,
     p.last_lsn, p.receive_uptime, p.reply_ago,
     p.started_at, p.start_uptime, p.loaded_at, p.load_uptime,
-    p.pause_state, p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)+'))[1]) as pg_version_dot, -- X.Y[.Z]
-    p.pg_settings, p.ping_latency, p.ping_time_diff,
+    p.wal_replay_pause_state,
+    p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)+'))[1]) as pg_version_dot, -- X.Y[.Z]
+    p.pg_settings,
+    p.ping_latency, p.ping_time_diff,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
      coalesce(

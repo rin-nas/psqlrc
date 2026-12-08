@@ -57,10 +57,10 @@ select
     ) as U&"mode ↑\000Apriority",
 
     concat(
-        case when state        != 'streaming' then :'symbol_warning' || ' ' else '' end || state,      -- startup / catchup / streaming / backup / stopping
+        concat_ws(' ', e2.state_symbol, state), -- startup / catchup / streaming / backup / stopping
         E'\n',
-        case when pause_state != 'not paused' then :'symbol_warning' || ' ' else '' end || pause_state -- not paused / pause requested / paused
-    ) as "state ↓",
+        concat_ws(' ', e3.wal_replay_pause_state_symbol, wal_replay_pause_state) -- not paused / pause requested / paused
+    ) as U&"wal_state ↓\000Awal_replay",
 
     case when is_primary
          -- слишком длинное значение synchronous_standby_names разбиваем на несколько срок
@@ -125,6 +125,20 @@ cross join coalesce(
          when t.wal_status = 'lost'       then :'symbol_red'      -- данный слот уже нельзя использовать.
     end
 ) e1(wal_status_symbol)
+cross join coalesce(
+    case when t.state = 'startup'   then :'symbol_yellow'     -- Передатчик WAL запускается.
+         when t.state = 'catchup'   then :'symbol_half_green' -- Подключённый к этому передатчику WAL ведомый сервер догоняет ведущий.
+         when t.state = 'streaming' then :'symbol_green'      -- Передатчик WAL транслирует изменения после того, как подключённый к нему ведомый сервер нагнал ведущий.
+         when t.state = 'backup'    then :'symbol_blue'       -- Передатчик WAL передаёт резервную копию.
+         when t.state = 'stopping'  then :'symbol_yellow'     -- Передатчик WAL останавливается.
+    end
+) e2(state_symbol)
+cross join coalesce(
+    case when t.wal_replay_pause_state = 'not paused'      then :'symbol_green'  -- приостановка не запрашивалась
+         when t.wal_replay_pause_state = 'pause requested' then :'symbol_yellow' -- получен запрос на приостановку
+         when t.wal_replay_pause_state = 'paused'          then :'symbol_red'    -- восстановление приостановлено
+    end
+) e3(wal_replay_pause_state_symbol)
 order by t.level, t.sync_state desc, t.state;
 
 \unset title
