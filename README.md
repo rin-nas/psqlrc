@@ -545,14 +545,14 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 │    1    │ primary │                │ dprs-ent-2     │           │          │            │ SSN: ANY 1 (biha_node_1         │                    │           │   10d 3h 55m │               │             │             │
 │         │ 18.4.1  │                │ 192.168.20.152 │           │          │            │ ,biha_node_2)                   │                    │           │    8d 7h 31m │               │             │             │
 │         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    2    │ replica │ dprs-ent-2     │ dprs-ent-1     │ 1ms       │ quorum   │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6s 9ms     │ 2s 522ms  │   19d 2h 27m │ 0             │ biha_node_1 │ physical    │
-│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.104 │       3ms │ 1        │ not paused │                                 │                    │ f         │    8d 7h 29m │ 5134 MB       │ reserved    │ t f         │
+│    2    │ replica │ dprs-ent-2     │ dprs-ent-1     │ 1ms       │ quorum   │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.52s     │   19d 2h 27m │ 0             │ biha_node_1 │ physical    │
+│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.104 │       3ms │ 1        │ not paused │                                 │                    │ f         │    8d 7h 29m │ 5134 MB       │ 🟢 reserved │ t f         │
 │         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    2    │ replica │ dprs-ent-2     │ dprs-ent-3     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 1ms < 6s 9ms   │ 2s 513ms  │   26d 2h 47m │ 0             │ biha_node_3 │ physical    │
-│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.145 │       5ms │ 0        │ not paused │                                 │                    │ f         │    8d 7h 27m │ 5134 MB       │ reserved    │ t f         │
+│    2    │ replica │ dprs-ent-2     │ dprs-ent-3     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 1ms < 6.9s     │ 2.51s     │   26d 2h 47m │ 0             │ biha_node_3 │ physical    │
+│         │ 18.4.1  │ 192.168.20.152 │ 192.168.22.145 │       5ms │ 0        │ not paused │                                 │                    │ f         │    8d 7h 27m │ 5134 MB       │ 🟢 reserved │ t f         │
 │         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
-│    3    │ replica │ dprs-ent-3     │ dprs-ent-4     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6s 9ms     │ 2s 629ms  │   10d 3h 54m │ 0             │ biha_node_4 │ physical    │
-│         │ 18.4.1  │ 192.168.22.145 │ 192.168.22.86  │       8ms │ 0        │ not paused │                                 │                    │ f         │   10d 3h 47m │ 52 GB         │ reserved    │ t f         │
+│    3    │ replica │ dprs-ent-3     │ dprs-ent-4     │ 1ms       │ async    │ streaming  │ 0 + 0 + 0 + 224 B = 224 B       │ 0 < 0 < 6.9s       │ 2.63s     │   10d 3h 54m │ 0             │ biha_node_4 │ physical    │
+│         │ 18.4.1  │ 192.168.22.145 │ 192.168.22.86  │       8ms │ 0        │ not paused │                                 │                    │ f         │   10d 3h 47m │ 52 GB         │ 🟢 reserved │ t f         │
 │         │         │                │                │           │          │            │                                 │                    │           │              │               │             │             │
 └─────────┴─────────┴────────────────┴────────────────┴───────────┴──────────┴────────────┴─────────────────────────────────┴────────────────────┴───────────┴──────────────┴───────────────┴─────────────┴─────────────┘
 ```
@@ -629,20 +629,20 @@ BiHA cluster state and config (at 2026-10-08 23:36:00+03)
 
 Time: 1.524 ms
                                                                           BiHA cluster state and config (at 2026-10-08 23:36:00+03)
-┌──────┬──────┬─────────────┬─────────────────────┬───────────────────┬─────────┬────────────────┬─────────────────┬──────────┬───────────┬────────────┬───────────────────┬───────────────┬────────────────────┐
-│ id ↓ │ term │    host     │     biha_state      │     pg_state      │ last_hb │ hb_send_period │ repl_pref_roles │ priority │  nquorum  │  minnodes  │ sync_standbys_min │ can_be_leader │ no_wal_on_follower │
-│      │      │    name     │     last_known      │    conn_state     │ online  │  hb_max_lost   │  max_replicas   │ (delay)  │ (on fail) │ (for L rw) │  (for L commit)   │   can_vote    │  deny_wal_sources  │
-├──────┼──────┼─────────────┼─────────────────────┼───────────────────┼─────────┼────────────────┼─────────────────┼──────────┼───────────┼────────────┼───────────────────┼───────────────┼────────────────────┤
-│  1   │    1 │ sdm18-1     │ 🟢 LEADER_RW        │                   │ 220ms   │ 1000 ms        │ L               │  10 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
-│      │      │ biha_node_1 │                     │                   │ t       │ 10             │               ∞ │          │           │            │                   │ t             │                    │
-│      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
-│  2   │    1 │ sdm18-4     │ 🟢 FOLLOWER         │ 🟢 Recovery       │ 220ms   │ 1000 ms        │ L               │  -1 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
-│      │      │ biha_node_2 │                     │ 🟢 ACTIVE         │ t       │ 10             │               ∞ │          │           │            │                   │ t             │                    │
-│      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
-│  3   │    1 │ sdm1        │ 🔵 REFEREE (no WAL) │ 🔵 Recovery pause │ 220ms   │ 1000 ms        │ L               │  -1 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
-│      │      │ biha_node_3 │                     │ 🟢 ACTIVE         │ t       │ 10             │               ∞ │          │           │            │                   │ t             │                    │
-│      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
-└──────┴──────┴─────────────┴─────────────────────┴───────────────────┴─────────┴────────────────┴─────────────────┴──────────┴───────────┴────────────┴───────────────────┴───────────────┴────────────────────┘
+┌──────────────────┬──────┬──────┬─────────────┬─────────────────────┬───────────────────┬─────────┬────────────────┬─────────────────┬──────────┬───────────┬────────────┬───────────────────┬───────────────┬────────────────────┐
+│ deny_wal_sources │ id ↓ │ term │    host     │     biha_state      │     pg_state      │ last_hb │ hb_send_period │ repl_pref_roles │ priority │  nquorum  │  minnodes  │ sync_standbys_min │ can_be_leader │ no_wal_on_follower │
+│                  │      │      │    name     │     last_known      │    conn_state     │ online  │  hb_max_lost   │  max_replicas   │ (delay)  │ (on fail) │ (for L rw) │  (for L commit)   │   can_vote    │   leader_timeout   │
+├──────────────────┼──────┼──────┼─────────────┼─────────────────────┼───────────────────┼─────────┼────────────────┼─────────────────┼──────────┼───────────┼────────────┼───────────────────┼───────────────┼────────────────────┤
+│ ∅                │  1   │    1 │ sdm18-1     │ 🟢 LEADER_RW        │                   │ 220ms   │ 1000 ms        │ L               │  10 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
+│                  │      │      │ biha_node_1 │                     │                   │ t       │ 10             │ ∞               │          │           │            │                   │ t             │ 20000 ms           │
+│                  │      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
+│ ∅                │  2   │    1 │ sdm18-4     │ 🟢 FOLLOWER         │ 🟢 Recovery       │ 220ms   │ 1000 ms        │ L               │  -1 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
+│                  │      │      │ biha_node_2 │                     │ 🟢 ACTIVE         │ t       │ 10             │ ∞               │          │           │            │                   │ t             │ 20000 ms           │
+│                  │      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
+│ ∅                │  3   │    1 │ sdm1        │ 🔵 REFEREE (no WAL) │ 🔵 Recovery pause │ 220ms   │ 1000 ms        │ L               │  -1 s    │         2 │          2 │                 1 │ t             │ 20000 ms           │
+│                  │      │      │ biha_node_3 │                     │ 🟢 ACTIVE         │ t       │ 10             │ ∞               │          │           │            │                   │ t             │ 20000 ms           │
+│                  │      │      │             │                     │                   │         │                │                 │          │           │            │                   │               │                    │
+└──────────────────┴──────┴──────┴─────────────┴─────────────────────┴───────────────────┴─────────┴────────────────┴─────────────────┴──────────┴───────────┴────────────┴───────────────────┴───────────────┴────────────────────┘
 (3 rows)
 
 Time: 3.314 ms
@@ -687,15 +687,15 @@ Time: 0.225 ms
 ```text
 postgres@dprs-ent-2:~$ psql -v pro=0 -v emoji=0 -q -f ~/psqlrc/commands/TB.psql -U biha_replication_user -P title="BiHA topology, cluster state, config" biha_db
                                                    BiHA topology, cluster state, config
-┌──────────────────┬──────┬─────────────┬────────┬─────────────┬──────────────┬──────────────────┬───────────────┬───────────────────────────────┐
-│     parent_id    │ id ↓ │    state    │  mode  │    ping     │   priority   │ repl_pref_roles  │ can_be_leader │           lag_size            │
-│ deny_wal_sources │      │             │        │  time_diff  │ max_replicas │ nquorum minnodes │   can_vote    │ send+write+flush+replay=total │
-├──────────────────┼──────┼─────────────┼────────┼─────────────┼──────────────┼──────────────────┼───────────────┼───────────────────────────────┤
-│ 2                │    1 │ ✓ FOLLOWER  │ quorum │ ✓ 1ms ✓ 0   │  -1 s     ∞  │ L     2    2     │ t    t        │ 0 + 0 + 0 + 8 B = 8 B         │
-│ ¤                │    2 │ ✓ LEADER_RW │ ¤      │             │ 300 s     ∞  │ L     2    2     │ t    t        │ ANY 1 (id=2,id=3,id=4,id=1)   │
-│ 2                │    3 │ ✓ FOLLOWER  │ quorum │ ✓ 2ms ✓ 0   │  -1 s     ∞  │ L     2    2     │ t    t        │ 0 + 0 + 0 + 8 B = 8 B         │
-│ 2                │    4 │ ✓ FOLLOWER  │ quorum │ ✓ 2ms ✓ 1ms │  -1 s     ∞  │ L     2    2     │ t    t        │ 0 + 0 + 0 + 8 B = 8 B         │
-└──────────────────┴──────┴─────────────┴────────┴─────────────┴──────────────┴──────────────────┴───────────────┴───────────────────────────────┘
+┌──────────────────┬──────┬─────────────┬────────┬─────────────┬──────────────┬──────────────────┬───────────────┬────────────────┬───────────────────────────────┐
+│     parent_id    │ id ↓ │    state    │  mode  │    ping     │   priority   │ repl_pref_roles  │ can_be_leader │ rewind waltrim │           lag_size            │
+│ deny_wal_sources │      │             │        │  time_diff  │ max_replicas │ nquorum minnodes │   can_vote    │ wal_validation │ send+write+flush+replay=total │
+├──────────────────┼──────┼─────────────┼────────┼─────────────┼──────────────┼──────────────────┼───────────────┼────────────────┼───────────────────────────────┤
+│ 2                │    1 │ ✓ FOLLOWER  │ quorum │ ✓ 1ms ✓ 0   │  -1 s     ∞  │ L     2    2     │ t    t        │ t    t    t    │ 0 + 0 + 0 + 8 B = 8 B         │
+│ ¤                │    2 │ ✓ LEADER_RW │ ¤      │             │ 300 s     ∞  │ L     2    2     │ t    t        │ t    t    t    │ ANY 1 (id=2,id=3,id=4,id=1)   │
+│ 2                │    3 │ ✓ FOLLOWER  │ quorum │ ✓ 2ms ✓ 0   │  -1 s     ∞  │ L     2    2     │ t    t        │ t    t    t    │ 0 + 0 + 0 + 8 B = 8 B         │
+│ 2                │    4 │ ✓ FOLLOWER  │ quorum │ ✓ 2ms ✓ 1ms │  -1 s     ∞  │ L     2    2     │ t    t        │ t    t    t    │ 0 + 0 + 0 + 8 B = 8 B         │
+└──────────────────┴──────┴─────────────┴────────┴─────────────┴──────────────┴──────────────────┴───────────────┴────────────────┴───────────────────────────────┘
 ```
 
 Если репликация разрывается, то в колонке `parent_id` отображается красный индикатор. 
