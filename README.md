@@ -566,6 +566,12 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 1. `start_uptime`, `load_uptime` — сколько времени прошло с момента (ре)старта сервера, (пере)загрузки конфигурации сервера
 1. `hold_wal_size` — сохранённый размер WAL, удерживаемый слотом (`(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) - pg_replication_slots.restart_lsn`)
 1. `safe_wal_size` — предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
+1. `wal_status`:
+   * 🟢 `reserved` — объём требуемых файлов вписывается в max_wal_size.
+   * 🟡 `extended` — предел max_wal_size превышен, но файлы всё ещё сохраняются, потому что вписываются в wal_keep_size или нужны слоту репликации.
+   * ⭕ `unreserved` — для слота больше не сохраняются требуемые файлы WAL и некоторые из них будут удалены при следующей контрольной точке.
+   * 🔴 `lost` — данный слот уже нельзя использовать.
+
 
 Условия отображения предупреждения ⚠️:
 
@@ -663,7 +669,8 @@ Time: 0.225 ms
 `biha_state`:
 * 🟡 `PRESTARTUP`, `STARTUP`, `CSTATE_FORMING`, `FOLLOWER_OFFERED`, `CANDIDATE` (переходные статусы)
 * ⭕ `LEADER_RO`
-* 🟢 `LEADER_RW`, `FOLLOWER`, `FRONT_FOLLOWER`
+* 🟢 `LEADER_RW`, `FOLLOWER`, `FRONT_FOLLOWER` (`flw_ro = true`)
+* ✳️ `LEADER_RW`, `FOLLOWER`, `FRONT_FOLLOWER` (`flw_ro = false`)
 * 🔵 `REFEREE`
 * 🔴 `NODE_ERROR`
 * ⚪ `UNKNOWN`
