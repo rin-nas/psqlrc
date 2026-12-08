@@ -85,6 +85,7 @@ ALTER FOREIGN TABLE pro.csvlog_all OWNER TO postgres;
 \if `test ':DBNAME' = 'psqlrc_db' && echo 1 || echo 0`
     REVOKE ALL ON DATABASE :"DBNAME" FROM PUBLIC; -- отнимаем привилегии CREATE, CONNECT, TEMPORARY
 \endif
+-- https://github.com/rin-nas/postgresql-patterns-library/blob/master/dev/role_PUBLIC_revoke_privileges.md
 REVOKE ALL ON SCHEMA pro FROM PUBLIC; -- отнимаем привилегии CREATE, USAGE
 REVOKE ALL ON ALL TABLES    IN SCHEMA pro FROM PUBLIC; -- and VIEWS too
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA pro FROM PUBLIC;
