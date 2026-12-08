@@ -225,7 +225,8 @@ select
     \pset footer off
 \else
 
-    \echo '~/.psqlrc -> ':script_file'  version: '`cat $(find :script_dir -type f | sort) | cksum | grep -oP '^\S+' | xargs printf '%x'`
+    \set script_version `cat $(find :script_dir -type f | sort) | cksum | grep -oP '^\S+' | xargs printf '%x'`
+    \echo '~/.psqlrc -> ':script_file'  version: ':script_version
 
     \include :script_dir/info.psql
 
