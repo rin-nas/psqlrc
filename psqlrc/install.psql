@@ -51,6 +51,7 @@ GRANT psqlrc_role TO psqlrc_user;
 \endif
 
 CREATE SCHEMA pro;
+\include :script_dir/install/pro.connstring_parse.sql
 \include :script_dir/install/pro.interval_pretty.sql
 \include :script_dir/install/pro.size_pretty.sql
 \include :script_dir/install/pro.resolve_hosts.sql
@@ -67,6 +68,7 @@ CREATE SCHEMA pro;
 
 ALTER SCHEMA pro OWNER TO postgres;
 --ALTER EXTENSION {ext_name} OWNER TO postgres; -- command does not implemented
+ALTER FUNCTION pro.connstring_parse(text) OWNER TO postgres;
 ALTER FUNCTION pro.interval_pretty(interval) OWNER TO postgres;
 ALTER FUNCTION pro.size_pretty(bigint) OWNER TO postgres;
 ALTER FUNCTION pro.size_pretty(numeric) OWNER TO postgres;
