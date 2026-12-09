@@ -14,9 +14,11 @@ m as (
            p.port,
            0 as level,
            array[concat_ws(':', a.addr, p.port)] as path
-    from nullif(trim(current_setting('primary_conninfo')), '')      as t(primary_conninfo),
-         coalesce(regexp_replace(t.primary_conninfo, '\m(user|application_name|connect_timeout)=\S*', '', 'g')
-                  || ' user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') as q(conninfo),
+    from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
+         coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ')
+                   from pro.connstring_parse(t.primary_conninfo) as cs
+                   where cs.name in ('host', 'hostaddr', 'port'))
+                  || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') as q(conninfo),
          coalesce(inet_server_addr(), '127.0.0.1'::inet)            as a(addr),
          coalesce(inet_server_port(), current_setting('port')::int) as p(port)
     union all
@@ -33,8 +35,10 @@ m as (
                      inet_server_addr(),
                      inet_server_port()
                  from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
-                      coalesce(regexp_replace(t.primary_conninfo, '\m(user|application_name|connect_timeout)=\S*', '', 'g')
-                               || ' user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') q(conninfo)
+                      coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ')
+                                from pro.connstring_parse(t.primary_conninfo) as cs
+                                where cs.name in ('host', 'hostaddr', 'port'))
+                               || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') q(conninfo)
              $sql$,
              true --fail_on_error
          ) as d (is_primary bool,
@@ -80,7 +84,7 @@ m as (
            array_append(r.path, hp.host_port) as path
     from r,
          pro.dblink(
-            format('user=psqlrc_user host=%s port=%s dbname=psqlrc_db application_name=cluster_topology_step2.%s connect_timeout=3', r.addr, r.port, r.level),
+            format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step2.%s connect_timeout=3', r.addr, r.port, r.level),
             $sql$
                 select w.last_lsn,
                        pg_sr,
@@ -108,7 +112,7 @@ m as (
     select r.*, d.*
     from r
     left join pro.dblink(
-           format('user=psqlrc_user host=%s port=%s dbname=psqlrc_db application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
+           format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
            $sql$
                with guc as (
                    select
@@ -153,8 +157,10 @@ m as (
                    ping.time_diff   as ping_time_diff
                from guc,
                     pro.ping(
-                        regexp_replace(guc.pg_settings->>'primary_conninfo', '\m(application_name|connect_timeout)=\S*', '', 'g')
-                        || ' application_name=cluster_topology_ping connect_timeout=3'
+                        (select string_agg(concat(cs.name, '=', cs.value), ' ')
+                         from pro.connstring_parse(guc.pg_settings->>'primary_conninfo') as cs
+                         where cs.name in ('host', 'hostaddr', 'port'))
+                        || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_ping connect_timeout=3'
                     ) as ping
            $sql$,
            true --fail_on_error
@@ -170,6 +176,7 @@ m as (
                   ping_time_diff interval
           ) on true
 )
+-- select * from p; -- для отладки
 -- Шаг 4. Финальная сборка колонок.
 , h as (
     select distinct

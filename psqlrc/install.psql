@@ -110,6 +110,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA pro TO psqlrc_role;
 -- права на функции раздаём отдельно на каждую функцию!
 GRANT EXECUTE ON FUNCTION pro.resolve_hosts() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.ping(connection_str text) TO psqlrc_role;
+GRANT EXECUTE ON FUNCTION pro.connstring_parse(text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.interval_pretty(interval) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.size_pretty(bigint) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.size_pretty(numeric) TO psqlrc_role;
