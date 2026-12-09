@@ -78,7 +78,14 @@ ALTER FUNCTION pro.resolve_hosts() OWNER TO postgres;
 ALTER FUNCTION pro.ping(connection_str text) OWNER TO postgres;
 ALTER VIEW pro.cluster_topology OWNER TO postgres;
 ALTER FUNCTION pro.cluster_topology() OWNER TO postgres;
-ALTER FOREIGN TABLE pro.csvlog_all OWNER TO postgres;
+
+SELECT format('ALTER FOREIGN TABLE %I.%I OWNER TO %I;', n.nspname, c.relname, 'postgres')
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind = 'f'
+  AND n.nspname = 'pro'
+  AND c.relname ~ '^(csv)?log(\d|_all)$'
+\gexec
 
 ------------------------------------------------------------------------------------------------------------------------
 \echo :head'Revoke privileges from database objects':reset
