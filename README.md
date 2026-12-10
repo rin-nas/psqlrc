@@ -168,7 +168,7 @@ ln -sv ~/psqlrc/main.psql ~/.psqlrc
 # 3) выполните команду инсталляции
 psql -v pro=0 -q -f ~/psqlrc/commands/INSTALL.psql
 
-# 4) добавьте в файл .pgpass для пользователя psqlrc_user пароль
+# 4) добавьте в файл .pgpass для пользователя psqlrc_user пароль (на каждом узле кластера!)
 echo '*:*:*:psqlrc_user:my_secret' >> ~/.pgpass && chmod 600 ~/.pgpass
 ```
 

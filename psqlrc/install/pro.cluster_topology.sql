@@ -15,7 +15,7 @@ m as (
            0 as level,
            array[concat_ws(':', a.addr, p.port)] as path
     from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
-         coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ')
+         coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                    from pro.connstring_parse(t.primary_conninfo) as cs
                    where cs.name in ('host', 'hostaddr', 'port'))
                   || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') as q(conninfo),
@@ -35,7 +35,7 @@ m as (
                      inet_server_addr(),
                      inet_server_port()
                  from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
-                      coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ')
+                      coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                                 from pro.connstring_parse(t.primary_conninfo) as cs
                                 where cs.name in ('host', 'hostaddr', 'port'))
                                || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') q(conninfo)
@@ -157,7 +157,7 @@ m as (
                    ping.time_diff   as ping_time_diff
                from guc,
                     pro.ping(
-                        (select string_agg(concat(cs.name, '=', cs.value), ' ')
+                        (select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                          from pro.connstring_parse(guc.pg_settings->>'primary_conninfo') as cs
                          where cs.name in ('host', 'hostaddr', 'port'))
                         || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_ping connect_timeout=3'
