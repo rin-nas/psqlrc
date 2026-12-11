@@ -46,7 +46,18 @@ create function pro.ping(
     SECURITY DEFINER -- due dblink() restriction reason: avoid pass password in connection string, read it from file "~/.pgpass"
     language plpgsql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
-as $$
+as $func$
+declare
+    exception_sqlstate   text;
+    exception_message    text;
+    exception_detail     text;
+    exception_hint       text;
+    exception_constraint text;
+    exception_schema     text;
+    exception_table      text;
+    exception_column     text;
+    exception_datatype   text;
+    exception_context    text;
 begin
     with p as (
         select *,
@@ -80,11 +91,40 @@ begin
          coalesce(p.remote_connection_end/*T3*/ - p.remote_connection_start/*T2*/) as d2(remote_duration);
 exception
     -- перехватываем любые исключения уровня SQL и dblink (неверный пароль, неизвестный хост, отказ в соединении, ошибки синтаксиса или прав)
+    -- https://www.postgrespro.ru/docs/postgresql/current/errcodes-appendix
     when others then
-        RAISE WARNING 'pro.ping (%): %, connection_str: %', SQLSTATE, SQLERRM, connection_str;
-        --raise warning; -- raise the original exception as warning instead error
+        -- https://www.postgrespro.ru/docs/postgresql/current/plpgsql-control-structures
+        GET STACKED DIAGNOSTICS
+            exception_sqlstate   := RETURNED_SQLSTATE,
+            exception_message    := MESSAGE_TEXT,
+            exception_detail     := PG_EXCEPTION_DETAIL,
+            exception_hint       := PG_EXCEPTION_HINT,
+            exception_constraint := CONSTRAINT_NAME,
+            exception_schema     := SCHEMA_NAME,
+            exception_table      := TABLE_NAME,
+            exception_column     := COLUMN_NAME,
+            exception_datatype   := PG_DATATYPE_NAME,
+            exception_context    := PG_EXCEPTION_CONTEXT;
+
+        -- https://www.postgrespro.ru/docs/postgresql/current/plpgsql-errors-and-messages
+        -- raise;         -- raise the original exception (так работает, но нам нужен warning)
+        -- raise warning; -- raise the original exception as warning instead error (так НЕ работает)
+        raise warning using
+            message = exception_message,
+            detail  = concat_ws(E'\n',
+                            nullif(exception_detail, ''),
+                            'connection_str: ' || connection_str,
+                            'CONTEXT: ' || nullif(exception_context, '')
+                      ),
+            hint    = exception_hint,
+            errcode = exception_sqlstate,
+            constraint  = exception_constraint,
+            schema      = exception_schema,
+            table       = exception_table,
+            column      = exception_column,
+            datatype    = exception_datatype;
 end;
-$$;
+$func$;
 
 comment on function pro.ping(connection_str text) is 'Get remote IP, latency and clock time difference between current and remote servers';
 
