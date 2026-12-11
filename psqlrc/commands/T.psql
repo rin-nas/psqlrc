@@ -40,7 +40,7 @@ select
         nullif(host, host(addr)),
         E'\n',
         host(addr)
-    ) as U&"host\000Aaddr",
+    ) as U&"host ↓\000Aaddr",
 
     concat(
         concat_ws(' ',
@@ -58,13 +58,13 @@ select
         sync_state, -- async/potential/sync/quorum
         E'\n',
         sync_priority
-    ) as U&"mode ↑\000Apriority",
+    ) as U&"mode\000Apriority",
 
     concat(
         concat_ws(' ', e2.state_symbol, state), -- startup / catchup / streaming / backup / stopping
         E'\n',
         concat_ws(' ', e3.wal_replay_pause_state_symbol, wal_replay_pause_state) -- not paused / pause requested / paused
-    ) as U&"wal_state ↓\000Awal_replay",
+    ) as U&"wal_state\000Awal_replay",
 
     case when is_primary
          -- слишком длинное значение synchronous_standby_names разбиваем на несколько срок
@@ -167,7 +167,7 @@ cross join coalesce(
          when t.wal_replay_pause_state = 'paused'          then :'symbol_red'    -- восстановление приостановлено
     end
 ) e3(wal_replay_pause_state_symbol)
-order by t.level, t.sync_state desc, t.state;
+order by t.level, t.host;
 
 \unset title
 \include :script_dir/title.psql
