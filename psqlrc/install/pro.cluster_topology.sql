@@ -190,19 +190,16 @@ select
     p.level, p.is_primary,
 
     coalesce(
-        (select h.host from h where h.addr = p.ping_remote_addr limit 1),
-
-        -- нет гарантии, что будет хост, а не IP:
-        (select cs.value
-         from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
-         where cs.name in ('host', 'hostaddr')
-         order by cs.pos
-         limit 1)
+        (select h.host from h where h.addr = p.ping_remote_addr limit 1), --resolves addr to host
+        pc.host
     ) as parent_host,
 
     -- p.parent_addr использовать нельзя, т.к. в значении может быть локальный IP 127.0.0.1, если этот запрос
     -- выполняется на узле с ролью "мастер" с локальным подключением или по сокету, а нам нужен внешний IP
-    p.ping_remote_addr as parent_addr,
+    coalesce(
+        p.ping_remote_addr,
+        (select h.addr from h where h.host = pc.host limit 1) --resolves host to addr
+    ) as parent_addr,
 
     coalesce(
         (select h.host from h where h.addr = a.addr limit 1),
@@ -218,6 +215,12 @@ select
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
+     -- нет гарантии, что будет хост, а не IP:
+     coalesce((select cs.value
+         from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
+         where cs.name in ('host', 'hostaddr')
+         order by cs.pos
+         limit 1)) as pc(host),
      coalesce(
          -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
          (select pp.ping_remote_addr from p as pp where pp.level = 2 and p.is_primary limit 1),
