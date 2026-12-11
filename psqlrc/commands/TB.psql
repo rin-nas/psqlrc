@@ -38,7 +38,9 @@ select
 
     concat_ws(' ',
         ping_latency_pretty,  -- сетевая задержка между серверами `host` и `parent_host`
-        ping_time_diff_pretty -- разница во времени между серверами `host` и `parent_host`
+        ping_time_diff_pretty, -- разница во времени между серверами `host` и `parent_host`
+        ping_local_duration_pretty,
+        ping_remote_duration_pretty
     ) as U&"ping\000Atime_diff",
 
     concat_ws('    ',
@@ -80,6 +82,7 @@ join biha.config()     as c on c.id = s.id
 join biha.monitoring() as m on m.id = s.id
 left join pro.cluster_topology() as t  on  n.host IN (t.host,        host(t.addr))
 left join biha.nodes_v           as pn on pn.host IN (t.parent_host, host(t.parent_addr))
+
 left join coalesce(
     case when t.ping_latency <  '50ms'::interval then :'symbol_green'
          when t.ping_latency < '100ms'::interval then :'symbol_yellow'
@@ -95,6 +98,15 @@ left join coalesce(
     end
     || ' ' || pro.interval_pretty(p.abs_ping_time_diff)
 ) as ping_time_diff_pretty on true
+
+-- в случае долгого времени работы будем показывать где именно задержки
+left join coalesce(
+    case when t.ping_local_duration > '1s'::interval then 'local_duration=' || pro.interval_pretty(t.ping_local_duration)  end
+) as ping_local_duration_pretty on true
+left join coalesce(
+    case when t.ping_remote_duration > '1s'::interval then 'remote_duration=' || pro.interval_pretty(t.ping_remote_duration) end
+) as ping_remote_duration_pretty on true
+
 cross join coalesce(
    case when s.state = 'LEADER_RO'  then :'symbol_half_red'
         when s.state in ('LEADER_RW', 'FOLLOWER', 'FRONT_FOLLOWER') then (case when c.flw_ro then :'symbol_green' else :'symbol_half_green' end)

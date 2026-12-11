@@ -29,7 +29,7 @@
 
 CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 
-drop function if exists pro.ping(connection_str text);
+-- drop function if exists pro.ping(connection_str text);
 
 create function pro.ping(
     connection_str text,  -- строка подключения к удалённому серверу
