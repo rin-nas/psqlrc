@@ -215,17 +215,17 @@ select
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
+     coalesce(
+         -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
+         (select pp.ping_remote_addr from p as pp where pp.level = 2 and pp.ping_remote_addr != '127.0.0.1' and p.is_primary limit 1),
+         p.addr
+     ) as a(addr),
      -- нет гарантии, что будет хост, а не IP:
      coalesce((select cs.value
          from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
          where cs.name in ('host', 'hostaddr')
          order by cs.pos
-         limit 1)) as pc(host),
-     coalesce(
-         -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
-         (select pp.ping_remote_addr from p as pp where pp.level = 2 and p.is_primary limit 1),
-         p.addr
-     ) as a(addr);
+         limit 1)) as pc(host);
 
 COMMENT ON VIEW pro.cluster_topology IS 'Cluster topology. Returns servers: master and dependent replicas, including cascaded ones.';
 
