@@ -1,5 +1,3 @@
---
-
 CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 
 -- DROP VIEW IF EXISTS pro.cluster_topology;
@@ -154,7 +152,9 @@ m as (
                    guc.pg_settings  as pg_settings,
                    ping.remote_addr as ping_remote_addr,
                    ping.latency     as ping_latency,
-                   ping.time_diff   as ping_time_diff
+                   ping.time_diff   as ping_time_diff,
+                   ping.local_duration  as ping_local_duration,
+                   ping.remote_duration as ping_remote_duration
                from guc,
                     pro.ping(
                         (select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
@@ -173,7 +173,9 @@ m as (
                   pg_settings  jsonb,
                   ping_remote_addr inet,
                   ping_latency   interval,
-                  ping_time_diff interval
+                  ping_time_diff interval,
+                  ping_local_duration interval,
+                  ping_remote_duration interval
           ) on true
 )
 -- select * from p; -- для отладки
@@ -189,7 +191,13 @@ select
 
     coalesce(
         (select h.host from h where h.addr = p.ping_remote_addr limit 1),
-        (regexp_match(p.pg_settings->>'primary_conninfo', '\mhost=(\S+)'))[1] -- нет гарантии, что будет хост, а не IP
+
+        -- нет гарантии, что будет хост, а не IP:
+        (select cs.value
+         from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
+         where cs.name in ('host', 'hostaddr')
+         order by cs.pos
+         limit 1)
     ) as parent_host,
 
     -- p.parent_addr использовать нельзя, т.к. в значении может быть локальный IP 127.0.0.1, если этот запрос
@@ -207,7 +215,7 @@ select
     p.wal_replay_pause_state,
     p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)+'))[1]) as pg_version_dot, -- X.Y[.Z]
     p.pg_settings,
-    p.ping_latency, p.ping_time_diff,
+    p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
      coalesce(
