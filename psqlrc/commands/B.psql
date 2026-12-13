@@ -142,7 +142,12 @@ JOIN biha.monitoring() AS m ON m.id = s.id
 --LEFT JOIN pg_stat_replication AS r ON r.application_name = CONCAT('biha_node_', s.id)
 CROSS JOIN coalesce(
     case when s.state = 'LEADER_RO'  then :'symbol_half_red'
-         when s.state in ('LEADER_RW', 'FOLLOWER', 'FRONT_FOLLOWER') then (case when c.flw_ro then :'symbol_green' else :'symbol_half_green' end)
+         when s.state in ('LEADER_RW', 'FOLLOWER', 'FRONT_FOLLOWER') then
+            \if `echo ':biha_config_columns' | grep -qx 'flw_ro' && echo 1 || echo 0`
+                (case when c.flw_ro then :'symbol_green' else :'symbol_half_green' end)
+            \else
+                :'symbol_green'
+            \endif
          when s.state = 'REFEREE'    then :'symbol_blue'
          when s.state = 'NODE_ERROR' then :'symbol_red'
          when s.state = 'UNKNOWN'    then :'symbol_white'
