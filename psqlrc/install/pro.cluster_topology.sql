@@ -210,7 +210,7 @@ select
     p.last_lsn, p.receive_uptime, p.reply_ago,
     p.started_at, p.start_uptime, p.loaded_at, p.load_uptime,
     p.wal_replay_pause_state,
-    p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)+'))[1]) as pg_version_dot, -- X.Y[.Z]
+    p.pg_version, trim((regexp_match(p.pg_version, ' \d+(?:\.\d+)*\S*'))[1]) as pg_version_dot, -- X.Y[.Z]
     p.pg_settings,
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
     (p.pg_sr).*, (p.pg_rs).*
