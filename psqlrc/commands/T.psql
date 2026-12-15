@@ -89,7 +89,8 @@ select
         pro.interval_pretty(reply_ago),  -- сколько времени прошло с момента последнего ответа реплики
         E'\n',
         case when not is_primary then (pg_settings->>'hot_standby_feedback')::bool end
-    ) as U&"reply_ago\000Afeedback",
+    ) as U&"reply_ago\000Ahot_st_fb",
+
 
     concat(
         lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера

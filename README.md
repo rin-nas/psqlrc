@@ -541,7 +541,7 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
                                                                                       Cluster topology at (2026-08-22 19:47:37+00)
 ┌─────────┬─────────┬────────────────┬────────────────┬───────────┬──────────┬───────────────┬─────────────────────────────────┬────────────────────┬───────────┬──────────────┬───────────────┬─────────────┬─────────────┐
 │ level ↓ │  role   │  parent_host   │      host      │   ping    │  mode ↑  │  wal_state ↓  │            lag_size             │      lag_time      │ reply_ago │ start_uptime │ hold_wal_size │  slot_name  │  slot_type  │
-│         │ version │  parent_addr   │      addr      │ time_diff │ priority │  wal_replay   │  send+write+flush+replay=total  │ write<flush<replay │ feedback  │ load_uptime  │ safe_wal_size │ wal_status  │ active temp │
+│         │ version │  parent_addr   │      addr      │ time_diff │ priority │  wal_replay   │  send+write+flush+replay=total  │ write<flush<replay │ hot_st_fb │ load_uptime  │ safe_wal_size │ wal_status  │ active temp │
 ├─────────┼─────────┼────────────────┼────────────────┼───────────┼──────────┼───────────────┼─────────────────────────────────┼────────────────────┼───────────┼──────────────┼───────────────┼─────────────┼─────────────┤
 │    1    │ primary │                │ dprs-ent-2     │           │          │               │ SSN: ANY 1 (biha_node_1         │                    │           │   10d 3h 55m │               │             │             │
 │         │ 18.4.1  │                │ 192.168.20.152 │           │          │               │ ,biha_node_2)                   │                    │           │    8d 7h 31m │               │             │             │
@@ -563,7 +563,7 @@ postgres@dprs-ent-2:~$ psql -v pro=0 -q -f ~/psqlrc/commands/T.psql -U psqlrc_us
 1. `ping` — сетевая задержка между серверами `host` и `parent_host`
 1. `time_diff` — разница во времени между серверами `host` и `parent_host`
 1. `reply_ago` — сколько времени прошло с момента последнего ответа реплики
-1. `feedback` — значение параметра `hot_standby_feedback`
+1. `hot_st_fb` — значение параметра `hot_standby_feedback`
 1. `start_uptime`, `load_uptime` — сколько времени прошло с момента (ре)старта сервера, (пере)загрузки конфигурации сервера
 1. `hold_wal_size` — сохранённый размер WAL, удерживаемый слотом (`(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) - pg_replication_slots.restart_lsn`)
 1. `safe_wal_size` — предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
