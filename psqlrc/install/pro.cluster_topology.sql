@@ -113,31 +113,31 @@ m as (
            format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
            $sql$
                with guc as (
-                   select
-                       jsonb_object_agg_strict(name, nullif(trim(setting), '')) filter (where name in (
-                               -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-PRIMARY
-                               -- Главный сервер. Эти параметры можно задать на главном/ведущем сервере, который должен передавать данные репликации одному или нескольким ведомым.
-                               'synchronous_standby_names',
-                               'synchronized_standby_slots',
-                               -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-STANDBY
-                               -- Ведомые серверы. Эти параметры управляют поведением ведомого сервера, который будет получать данные репликации. На ведущем сервере они не играют никакой роли.
-                               'primary_conninfo',
-                               'primary_slot_name',
-                               'hot_standby',
-                               'max_standby_archive_delay',
-                               'max_standby_streaming_delay',
-                               'wal_receiver_status_interval',
-                               'hot_standby_feedback',
-                               'wal_receiver_timeout',
-                               'wal_retrieve_retry_interval',
-                               'recovery_min_apply_delay',
-                               'sync_replication_slots',
-                               -- https://postgrespro.ru/docs/enterprise/current/biha-reference#BIHA-OPTIONAL-CONFIGURATION-PARAMETERS
-                               'biha.autorewind',
-                               'biha.autowaltrim',
-                               'biha.wal_validation'
-                       )) as pg_settings
+                   select jsonb_object_agg_strict(name, nullif(trim(setting), '')) as pg_settings
                    from pg_settings
+                   where name in (
+                           -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-PRIMARY
+                           -- Главный сервер. Эти параметры можно задать на главном/ведущем сервере, который должен передавать данные репликации одному или нескольким ведомым.
+                           'synchronous_standby_names',
+                           'synchronized_standby_slots',
+                           -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-STANDBY
+                           -- Ведомые серверы. Эти параметры управляют поведением ведомого сервера, который будет получать данные репликации. На ведущем сервере они не играют никакой роли.
+                           'primary_conninfo',
+                           'primary_slot_name',
+                           'hot_standby',
+                           'max_standby_archive_delay',
+                           'max_standby_streaming_delay',
+                           'wal_receiver_status_interval',
+                           'hot_standby_feedback',
+                           'wal_receiver_timeout',
+                           'wal_retrieve_retry_interval',
+                           'recovery_min_apply_delay',
+                           'sync_replication_slots',
+                           -- https://postgrespro.ru/docs/enterprise/current/biha-reference#BIHA-OPTIONAL-CONFIGURATION-PARAMETERS
+                           'biha.autorewind',
+                           'biha.autowaltrim',
+                           'biha.wal_validation'
+                         )
                )
                select
                    pg_postmaster_start_time()         as started_at,
