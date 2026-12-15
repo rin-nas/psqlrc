@@ -178,7 +178,7 @@ select
         -- example: PostgreSQL 16.11 (Ubuntu 16.11-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0, 64-bit
         -- example: PostgreSQL 19beta2 (Debian 19~beta2-1...) on x86_64-pc-linux-gnu...
         version()
-    ), '^.+? \d+(?:\.\d+)*\S* '))[1]) as pg_version,
+    ), '^.+? \d+\S* '))[1]) as pg_version,
 
     coalesce(
         (select ' ' || nullif(trim(setting), '') from pg_settings where name = 'pgpro_build' limit 1), -- example: c3d046b75bf
