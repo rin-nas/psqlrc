@@ -127,10 +127,10 @@ SELECT
         c.no_wal_on_follower::text || ' ms' as U&"no_wal_on_follower\000A(timeout)"
     \endif
 
-FROM biha.status_v     AS s
-JOIN biha.nodes_v      AS n ON n.id = s.id
-JOIN biha.config()     AS c ON c.id = s.id
-JOIN biha.monitoring() AS m ON m.id = s.id
+FROM biha.super_status_v AS s -- если пользователь подменил бинарный файл biha, то biha.status_v будет пустым до выполнения команды ALTER EXTENSION biha UPDATE
+JOIN biha.nodes_v        AS n ON n.id = s.id
+JOIN biha.config()       AS c ON c.id = s.id
+JOIN biha.monitoring()   AS m ON m.id = s.id
 \if `echo ':biha_config_columns' | grep -qx 'biha_listen_addresses' && echo 1 || echo 0`
 \else
     -- обработка случая, когда в n.host находится IP вместо хоста

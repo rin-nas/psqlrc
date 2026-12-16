@@ -76,10 +76,10 @@ select
               )
     end as U&"lag_size\000Asend+write+flush+replay=total"
 
-from biha.status_v     as s
-join biha.nodes_v      as n on n.id = s.id
-join biha.config()     as c on c.id = s.id
-join biha.monitoring() as m on m.id = s.id
+from biha.super_status_v as s -- если пользователь подменил бинарный файл biha, то biha.status_v будет пустым до выполнения команды ALTER EXTENSION biha UPDATE
+join biha.nodes_v        as n on n.id = s.id
+join biha.config()       as c on c.id = s.id
+join biha.monitoring()   as m on m.id = s.id
 left join pro.cluster_topology() as t  on  n.host IN (t.host,        host(t.addr))
 left join biha.nodes_v           as pn on pn.host IN (t.parent_host, host(t.parent_addr))
 
