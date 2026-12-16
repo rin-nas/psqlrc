@@ -67,16 +67,17 @@ select
     ) as U&"wal_state\000Awal_replay",
 
     case when is_primary
-         -- слишком длинное значение synchronous_standby_names разбиваем на несколько срок
-         then trim(regexp_replace('SSN: ' || (pg_settings->>'synchronous_standby_names'), '(.{22}[a-z_\-\d)]+)', E'\\1\n', 'g'), E' \n')
-         else concat(
+         -- слишком длинное значение разбиваем на 2 сроки
+         then regexp_replace('SSN: ' || (pg_settings->>'synchronous_standby_names'), '(.{22})\s*(?=,)', E'\\1\n')
+         -- слишком длинное значение разбиваем на 2 сроки
+         else regexp_replace(concat(
                            pro.size_pretty(last_lsn  - sent_lsn),   -- data sending WAL stream to replica via network by walsender
                   ' + ' || pro.size_pretty(sent_lsn  - write_lsn),  -- data receiving WAL stream on replica from network by walreciever
                   ' + ' || pro.size_pretty(write_lsn - flush_lsn),  -- data writing WAL on disk on replica by walreciever
                   ' + ' || pro.size_pretty(flush_lsn - replay_lsn), -- data applying (replaying) WAL as a recovery process
                   ' = ' || case when (last_lsn  - replay_lsn) > 1024*1024*100 then :'symbol_warning' || ' ' else '' end
                         || pro.size_pretty(last_lsn  - replay_lsn)  -- total
-              )
+              ), '(.{22})\s*(?=[=+])', E'\\1\n')
     end as U&"lag_size\000Asend+write+flush+replay=total",
 
     concat(
