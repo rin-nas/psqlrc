@@ -202,7 +202,7 @@ select
     ) as parent_addr,
 
     coalesce(
-        (select h.host from h where h.addr = a.addr limit 1),
+        (select h.host from h where h.addr = a.addr limit 1), --resolves addr to host
         (p.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
     ) as host,
 

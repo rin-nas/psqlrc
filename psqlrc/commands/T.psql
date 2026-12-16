@@ -79,10 +79,17 @@ select
               )
     end as U&"lag_size\000Asend+write+flush+replay=total",
 
-    concat_ws(' < ',
-        pro.interval_pretty(write_lag), -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written it (but not yet flushed it or applied it)
-        pro.interval_pretty(flush_lag), -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written and flushed it (but not yet applied it)
-        case when replay_lag > '30s'::interval then :'symbol_warning' || ' ' else '' end || pro.interval_pretty(replay_lag) -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written, flushed and applied it
+    concat(
+        concat_ws(' < ',
+            pro.interval_pretty(write_lag), -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written it (but not yet flushed it or applied it)
+            pro.interval_pretty(flush_lag), -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written and flushed it (but not yet applied it)
+            case when replay_lag > '30s'::interval then :'symbol_warning' || ' ' else '' end ||
+            pro.interval_pretty(replay_lag) -- time elapsed between flushing recent WAL locally and receiving notification that this standby server has written, flushed and applied it
+        ),
+        E'\n',
+        case when not is_primary and pg_settings->>'recovery_min_apply_delay' != '0'
+             then 'min_apply_delay=' || pro.interval_pretty((pg_settings->>'recovery_min_apply_delay')::interval)
+        end
     ) as U&"lag_time\000Awrite<flush<replay",
 
     concat(
@@ -90,7 +97,6 @@ select
         E'\n',
         case when not is_primary then (pg_settings->>'hot_standby_feedback')::bool end
     ) as U&"reply_ago\000Ahot_st_fb",
-
 
     concat(
         lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера

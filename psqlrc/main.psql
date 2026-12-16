@@ -431,13 +431,16 @@ select
     \if :is_primary
         \echo 'Server role:           ':primary_style'primary':reset' (read-write)'
     \else
-       \if :wal_receive_count
-           \echo 'Server role:           ':replica_active_style'replica':reset' (read only)'
-           \echo 'WAL receive (1):       ':wal_receive_from
-       \else
-           \echo 'Server role:           ':replica_inactive_style'replica':reset' (read only)'
-           \echo 'WAL receive (0):       ':warn'connection to primary is not established or lost':reset
-       \endif
+        \if :wal_receive_count
+            \echo 'Server role:           ':replica_active_style'replica':reset' (read only)'
+            \echo 'WAL receive (1):       ':wal_receive_from
+            \if `test ':recovery_min_apply_delay' != 0 && echo 1 || echo 0`
+                \echo 'Min apply delay:       ':recovery_min_apply_delay
+            \endif
+        \else
+            \echo 'Server role:           ':replica_inactive_style'replica':reset' (read only)'
+            \echo 'WAL receive (0):       ':warn'connection to primary is not established or lost':reset
+        \endif
     \endif
 
     \echo 'WAL send (':wal_send_count'):          ':wal_send_to

@@ -24,6 +24,7 @@ select
     (select regexp_replace(nullif(trim(setting), ''), ',\s*', ', ', 'g') from pg_settings where name = 'walsender_plugin_libraries' limit 1) as walsender_plugin_libraries,
     (select nullif(trim(setting), '') from pg_settings where name = 'synchronous_standby_names' limit 1) as synchronous_standby_names,
     (select nullif(trim(setting), '') from pg_settings where name = 'synchronous_commit' limit 1) as synchronous_commit, -- off / local / remote_write / on / remote_apply
+    (select nullif(trim(setting), '') from pg_settings where name = 'recovery_min_apply_delay' limit 1) as recovery_min_apply_delay,
     (select string_agg(concat(extname, ' ', extversion), ', ' order by extname) from pg_extension)  as installed_extensions,
 
     -- архивация WAL файлов
