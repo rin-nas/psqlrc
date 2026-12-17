@@ -1,10 +1,15 @@
 -- drop function if exists pro.os();
 
 create function pro.os(
-    uptime   out interval, -- длительность работы ОС
-    release  out text,     -- версия ядра Linux, например '5.15.0-186-generic'
-    hostname out text,     -- network node hostname (аналог Linux команды `uname -n` или `hostname`)
-    addrs    out inet[]    -- список IP адресов (аналог Linux команды `hostname -I`)
+    uptime    out interval, -- длительность работы ОС
+    release   out text,     -- версия ядра Linux, например '5.15.0-186-generic'
+    hostname  out text,     -- network node hostname (аналог Linux команды `uname -n` или `hostname`)
+    addrs     out inet[],   -- список IP адресов (аналог Linux команды `hostname -I`)
+    mem_total out bigint,   -- объём оперативной памяти всего (в байтах)
+    nproc     out bigint,   -- количество процессоров (в штуках)
+    load_1m   out numeric,  -- load average за 1 минуту на 1 процессор в процентах
+    load_5m   out numeric,  -- load average за 5 минут  на 1 процессор в процентах
+    load_15m  out numeric   -- load average за 15 минут на 1 процессор в процентах
 )
     returns record
     volatile -- !!!
@@ -30,7 +35,23 @@ begin atomic
                  $regexp$,
                  'gix'
               ) as m
-         where m[1] not like '127.%') as addrs;
+         where m[1] not like '127.%') as addrs,
+        (select m[1]::bigint * 1024 from regexp_match(pg_read_file('/proc/meminfo', true), '\mMemTotal[\s:]+(\d+)', 'i') as m) as mem_total,
+        nproc,
+        round((load_1m  / nproc) * 100, 1) as load_1m,
+        round((load_5m  / nproc) * 100, 1) as load_5m,
+        round((load_15m / nproc) * 100, 1) as load_15m
+    from (
+        select
+            a[1]::numeric as load_1m,
+            a[2]::numeric as load_5m,
+            a[3]::numeric as load_15m
+        from string_to_array(trim(pg_read_file('/proc/loadavg')), ' ') as a
+    ) as loadavg,
+    (select nullif(count(*), 0) as nproc
+     from regexp_matches(pg_read_file('/proc/cpuinfo'), '\mprocessor[\s:]+\d+', 'ig')
+    ) as cpuinfo;
+
 end;
 
 comment on function pro.os() is 'Returns some OS information';

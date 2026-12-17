@@ -1,6 +1,25 @@
 # Идеи для доработок
 
-## Сравнивать на серверах тип и версии ОС
+## Сделать отдельную короткую команду для вывода информации о железе и ОС
+
+Сравнивать на серверах тип и версии ОС
+
+```
+concat(
+    hardware_nproc, ' CPU, ', pro.size_pretty(hardware_mem_total),
+    E'\n',
+    os_release,
+    E'\n'
+) as U&"nproc, memtotal\000Aos_release",
+```
+
+## :LOG1
+```
+2026-12-14 11:56:19+03  postgres@prod-fps-11[172.26.106.114 172.185.2.60] /var/lib/postgresql
+Postgres Pro (enterprise) 18.6.1 62b5838ca4a  postgres@[local]:5432/postgres
+=# :LOG1
+psql:/var/lib/postgresql/psqlrc/commands/LOG.psql:17: error: unrecognized value ":is_csvlog" for "\if expression": Boolean expected
+```
 
 ## Считать размер папок через функции СУБД, потому что сейчас это работает только локально
 
@@ -17,13 +36,7 @@ Postgres Pro (enterprise) 18.6.1 62b5838ca4a  postgres@[local]:5432/psqlrc_db
 └───────────┘
 ```
 
-## Показывать хвост файлов с логами, брать отсюда:
-  ```
-  postgres@prod-fpb-11:/pgdata/MR/keeper-fpb-mr-shard-1-1/postgres$ cat current_logfiles
-  csvlog /var/log/postgres/postgres-fpb-mr-shard-1-prod-fpb-11-keeper_1.csv
-  ```
-
-## psql: путь поиска в приглашении
+## psql: путь поиска в приглашении (v19)
 
 https://habr.com/ru/companies/postgrespro/articles/992426/#commit_b3ce55f41 
 
@@ -64,6 +77,7 @@ https://habr.com/ru/companies/postgrespro/articles/992426/#commit_b3ce55f41
 ```
 \echo `ps -o cmd= -p $(ps -o ppid= -p $$)`
 ```
+Альтернативный вариант - смотреть в `/proc/PID/`?
 
 Прежде чем смотреть подробные отчёты о производительности часто бывает полезно оценить базовые настройки:
 ```sql

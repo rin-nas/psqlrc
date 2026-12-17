@@ -156,16 +156,17 @@ m as (
                    ping.time_diff       as ping_time_diff,
                    ping.local_duration  as ping_local_duration,
                    ping.remote_duration as ping_remote_duration,
-                   -- hardware() result
-                   hw.nproc     as hardware_nproc,
-                   hw.mem_total as hardware_mem_total,
                    -- os() result
-                   os.uptime   as os_uptime,
-                   os.release  as os_release,
-                   os.hostname as os_hostname,
-                   os.addrs    as os_addrs
+                   os.uptime    as os_uptime,
+                   os.release   as os_release,
+                   os.hostname  as os_hostname,
+                   os.addrs     as os_addrs,
+                   os.mem_total as os_mem_total,
+                   os.nproc     as os_nproc,
+                   os.load_1m   as os_load_1m,
+                   os.load_5m   as os_load_5m,
+                   os.load_15m  as os_load_15m
                from guc,
-                    pro.hardware() as hw,
                     pro.os() as os,
                     pro.ping(
                         (select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
@@ -189,12 +190,15 @@ m as (
                   ping_local_duration interval,
                   ping_remote_duration interval,
 
-                  hardware_nproc     bigint,
-                  hardware_mem_total bigint,
-                  os_uptime   interval,
-                  os_release  text,
-                  os_hostname text,
-                  os_addrs    inet[]
+                  os_uptime    interval,
+                  os_release   text,
+                  os_hostname  text,
+                  os_addrs     inet[],
+                  os_mem_total bigint,
+                  os_nproc     bigint,
+                  os_load_1m   numeric,
+                  os_load_5m   numeric,
+                  os_load_15m  numeric
           ) on true
 )
 -- select * from p; -- для отладки
@@ -232,7 +236,7 @@ select
     p.pg_version, trim((regexp_match(p.pg_version, ' \d+\S*'))[1]) as pg_version_dot, -- X[.Y[.Z]]
     p.pg_settings,
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
-    p.hardware_nproc, p.hardware_mem_total, p.os_uptime, p.os_release, p.os_hostname, p.os_addrs,
+    p.os_uptime, p.os_release, p.os_hostname, p.os_addrs, p.os_mem_total, p.os_nproc, p.os_load_1m, p.os_load_5m, p.os_load_15m,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
      coalesce(
