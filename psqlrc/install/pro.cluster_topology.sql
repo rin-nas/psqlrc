@@ -149,13 +149,24 @@ m as (
                        (select nullif(trim(setting), '') from pg_settings where name = 'pgpro_version' limit 1),
                        version()
                    ) as pg_version,
-                   guc.pg_settings  as pg_settings,
-                   ping.remote_addr as ping_remote_addr,
-                   ping.latency     as ping_latency,
-                   ping.time_diff   as ping_time_diff,
+                   guc.pg_settings as pg_settings,
+                   -- ping() result
+                   ping.remote_addr     as ping_remote_addr,
+                   ping.latency         as ping_latency,
+                   ping.time_diff       as ping_time_diff,
                    ping.local_duration  as ping_local_duration,
-                   ping.remote_duration as ping_remote_duration
+                   ping.remote_duration as ping_remote_duration,
+                   -- hardware() result
+                   hw.nproc     as hardware_nproc,
+                   hw.mem_total as hardware_mem_total,
+                   -- os() result
+                   os.uptime   as os_uptime,
+                   os.release  as os_release,
+                   os.hostname as os_hostname,
+                   os.addrs    as os_addrs
                from guc,
+                    pro.hardware() as hw,
+                    pro.os() as os,
                     pro.ping(
                         (select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                          from pro.connstring_parse(guc.pg_settings->>'primary_conninfo') as cs
@@ -171,11 +182,19 @@ m as (
                   wal_replay_pause_state text,
                   pg_version   text,
                   pg_settings  jsonb,
+
                   ping_remote_addr inet,
                   ping_latency   interval,
                   ping_time_diff interval,
                   ping_local_duration interval,
-                  ping_remote_duration interval
+                  ping_remote_duration interval,
+
+                  hardware_nproc     bigint,
+                  hardware_mem_total bigint,
+                  os_uptime   interval,
+                  os_release  text,
+                  os_hostname text,
+                  os_addrs    inet[]
           ) on true
 )
 -- select * from p; -- для отладки
@@ -210,9 +229,10 @@ select
     p.last_lsn, p.receive_uptime, p.reply_ago,
     p.started_at, p.start_uptime, p.loaded_at, p.load_uptime,
     p.wal_replay_pause_state,
-    p.pg_version, trim((regexp_match(p.pg_version, ' \d+\S*'))[1]) as pg_version_dot, -- X.Y[.Z]
+    p.pg_version, trim((regexp_match(p.pg_version, ' \d+\S*'))[1]) as pg_version_dot, -- X[.Y[.Z]]
     p.pg_settings,
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
+    p.hardware_nproc, p.hardware_mem_total, p.os_uptime, p.os_release, p.os_hostname, p.os_addrs,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
      coalesce(

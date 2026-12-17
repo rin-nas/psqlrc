@@ -1,6 +1,6 @@
 -- https://github.com/rin-nas/postgresql-patterns-library/blob/master/functions/connstring_parse.sql
 
-drop function if exists pro.connstring_parse(text);
+-- drop function if exists pro.connstring_parse(text);
 
 create function pro.connstring_parse(text)
     returns table(name text, value text, pos int)
