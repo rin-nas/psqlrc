@@ -2,14 +2,14 @@
 
 create function pro.os(
     uptime    out interval, -- длительность работы ОС
-    release   out text,     -- версия ядра Linux, например '5.15.0-186-generic'
+    release   out text,     -- версия ядра Linux (аналог Linux команды `uname -r`), например '5.15.0-186-generic'
     hostname  out text,     -- network node hostname (аналог Linux команды `uname -n` или `hostname`)
     addrs     out inet[],   -- список IP адресов (аналог Linux команды `hostname -I`)
     mem_total out bigint,   -- объём оперативной памяти всего (в байтах)
     nproc     out bigint,   -- количество процессоров (в штуках)
-    load_1m   out numeric,  -- load average за 1 минуту на 1 процессор в процентах
-    load_5m   out numeric,  -- load average за 5 минут  на 1 процессор в процентах
-    load_15m  out numeric   -- load average за 15 минут на 1 процессор в процентах
+    load_1m   out numeric,  -- CPU load average за 1 минуту на 1 процессор, в процентах
+    load_5m   out numeric,  -- CPU load average за 5 минут  на 1 процессор, в процентах
+    load_15m  out numeric   -- CPU load average за 15 минут на 1 процессор, в процентах
 )
     returns record
     volatile -- !!!
