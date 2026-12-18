@@ -166,6 +166,9 @@ Unicode Character U+FE0F is Variation Selector-16 (VS16), a special hidden code 
 1. https://postgres.ai/docs/postgres-howtos/development-tools/psql/how-to-format-text-output-in-psql-scripts
 
 
+# Попробовать затащить plpgsql_check — статический анализ кода для PL/pgSQL
+https://postgrespro.ru/docs/enterprise/18/plpgsql-check
+
 # pg_receivewal
 Настроить на кластере с Бихой архивацию логов через `pg_receivewal`, посмотреть, как он отображается в `psqlrc` и `pg_stat_replication`
 `pg_receivewal --directory=/save_wal_dir/ --no-loop --syncronous --compress=lz4`

@@ -51,7 +51,6 @@ GRANT psqlrc_role TO psqlrc_user;
 \endif
 
 CREATE SCHEMA pro;
-\include :script_dir/install/pro.hardware.sql
 \include :script_dir/install/pro.os.sql
 \include :script_dir/install/pro.connstring_parse.sql
 \include :script_dir/install/pro.interval_pretty.sql
@@ -70,7 +69,6 @@ CREATE SCHEMA pro;
 
 ALTER SCHEMA pro OWNER TO postgres;
 --ALTER EXTENSION {ext_name} OWNER TO postgres; -- command does not implemented
-ALTER FUNCTION pro.hardware() OWNER TO postgres;
 ALTER FUNCTION pro.os() OWNER TO postgres;
 ALTER FUNCTION pro.connstring_parse(text) OWNER TO postgres;
 ALTER FUNCTION pro.interval_pretty(interval) OWNER TO postgres;
@@ -112,7 +110,6 @@ GRANT CONNECT ON DATABASE psqlrc_db TO psqlrc_role;
 GRANT USAGE ON SCHEMA pro TO psqlrc_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA pro TO psqlrc_role;
 -- права на функции раздаём отдельно на каждую функцию!
-GRANT EXECUTE ON FUNCTION pro.hardware() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.os() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.resolve_hosts() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.ping(connection_str text) TO psqlrc_role;
