@@ -22,7 +22,14 @@
 3) Для размеров в байтах и интервалов времени выводится только значимая информация
 */
 select
-    concat('   ', level, E'\n\n') as "level ↓",
+    --concat('   ', level, E'\n\n') as "level ↓",
+
+    concat(
+        lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера
+        E'\n',
+        lpad(pro.interval_pretty(load_uptime),  12, ' '),  -- сколько времени прошло с момента (пере)загрузки конфигурации сервера
+        E'\n'
+    ) as U&"start_uptime\000Aload_uptime",
 
     concat(
         case when is_primary then 'primary' else 'replica' end,
@@ -57,10 +64,10 @@ select
     ) as U&"ping\000Atime_diff",
 
     concat(
-        sync_state, -- async/potential/sync/quorum
+        sync_state /*async/potential/sync/quorum*/ || ', ' || sync_priority,
         E'\n',
-        sync_priority
-    ) as U&"mode\000Apriority",
+        case when not is_primary then (pg_settings->>'hot_standby_feedback')::bool end
+    ) as U&"mode, prio\000Ahot_st_fb",
 
     concat(
         concat_ws(' ', e2.state_symbol, state), -- startup / catchup / streaming / backup / stopping
@@ -96,16 +103,10 @@ select
     ) as U&"lag_time\000Awrite<flush<replay",
 
     concat(
-        pro.interval_pretty(reply_ago),  -- сколько времени прошло с момента последнего ответа реплики
+        pro.interval_pretty(receive_uptime),
         E'\n',
-        case when not is_primary then (pg_settings->>'hot_standby_feedback')::bool end
-    ) as U&"reply_ago\000Ahot_st_fb",
-
-    concat(
-        lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера
-        E'\n',
-        lpad(pro.interval_pretty(load_uptime),  12, ' ')   -- сколько времени прошло с момента (пере)загрузки конфигурации сервера
-    ) as U&"start_uptime\000Aload_uptime",
+        pro.interval_pretty(reply_ago)  -- сколько времени прошло с момента последнего ответа реплики
+    ) as U&"receive_uptime\000Areply_ago",
 
     concat(
         pro.size_pretty(last_lsn - restart_lsn),  -- сохранённый размер WAL, удерживаемый слотом
@@ -169,7 +170,7 @@ cross join coalesce(
          when t.wal_replay_pause_state = 'paused'          then :'symbol_red'    -- восстановление приостановлено
     end
 ) e3(wal_replay_pause_state_symbol)
-order by t.level, t.host;
+order by path;
 
 \unset title
 \include :script_dir/title.psql
