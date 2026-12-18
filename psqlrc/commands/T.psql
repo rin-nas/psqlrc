@@ -22,8 +22,6 @@
 3) Для размеров в байтах и интервалов времени выводится только значимая информация
 */
 select
-    --concat('   ', level, E'\n\n') as "level ↓",
-
     concat(
         lpad(pro.interval_pretty(start_uptime), 12, ' '),  -- сколько времени прошло с момента (ре)старта сервера
         E'\n',
@@ -37,18 +35,10 @@ select
         case when pg_version != lag(pg_version) over() then :'symbol_warning' || ' ' else '' end || pg_version_dot
     ) as U&"role\000Aversion",
 
-    /*
     concat(
-        nullif(parent_host, host(parent_addr)),
+        case when level > 1 then repeat(' ', (level - 2) * 3) || '└─ ' end, host,
         E'\n',
-        host(parent_addr)
-    ) as U&"parent_host\000Aparent_addr",
-    */
-
-    concat(
-        case when level > 1 then repeat(' ', (level - 2) * 2) || '└─ ' end, host,
-        E'\n',
-        case when level > 1 then repeat(' ', (level - 2) * 2) || '   ' end, host(addr)
+        case when level > 1 then repeat(' ', (level - 2) * 3) || '   ' end, host(addr)
     ) as U&"host\000Aaddr",
 
     concat(

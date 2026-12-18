@@ -29,7 +29,7 @@ select
         case
             when t.is_primary or s.state = 'REFEREE' then ''
             when pn.id /*t.level*/ is null then :'symbol_red' || ' '
-            else repeat(' ', (t.level - 2) * 2) || '└─ '
+            else repeat(' ', (t.level - 2) * 3) || '└─ '
         end,
         n.id
     ) as id,
