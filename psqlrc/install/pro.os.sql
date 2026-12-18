@@ -22,8 +22,8 @@ begin atomic
     select
         (select justify_hours(m[1]::interval) from regexp_match(pg_read_file('/proc/uptime', true), '\d+') as m) as uptime,
 
-        trim(pg_read_file('/proc/sys/kernel/osrelease', true), E' \n') as release,
-        trim(pg_read_file('/proc/sys/kernel/hostname', true), E' \n') as hostname,
+        nullif(trim(pg_read_file('/proc/sys/kernel/osrelease', true), E' \n'), '') as release,
+        nullif(trim(pg_read_file('/proc/sys/kernel/hostname', true), E' \n'), '') as hostname,
 
         (select array_agg(distinct m[1]::inet)
          from regexp_matches(
@@ -50,7 +50,7 @@ begin atomic
             a[1]::numeric as load_1m,
             a[2]::numeric as load_5m,
             a[3]::numeric as load_15m
-        from string_to_array(trim(pg_read_file('/proc/loadavg')), ' ') as a
+        from string_to_array(trim(pg_read_file('/proc/loadavg'), E' \n'), ' ') as a
     ) as loadavg,
     (   select nullif(count(*), 0) as nproc
         from regexp_matches(pg_read_file('/proc/cpuinfo'), '\mProcessor[\s:]+\d+', 'ig')
