@@ -166,10 +166,10 @@ Unicode Character U+FE0F is Variation Selector-16 (VS16), a special hidden code 
 1. https://postgres.ai/docs/postgres-howtos/development-tools/psql/how-to-format-text-output-in-psql-scripts
 
 
-# Попробовать затащить plpgsql_check — статический анализ кода для PL/pgSQL
+## Попробовать затащить plpgsql_check — статический анализ кода для PL/pgSQL
 https://postgrespro.ru/docs/enterprise/18/plpgsql-check
 
-# pg_receivewal
+## pg_receivewal
 Настроить на кластере с Бихой архивацию логов через `pg_receivewal`, посмотреть, как он отображается в `psqlrc` и `pg_stat_replication`
 `pg_receivewal --directory=/save_wal_dir/ --no-loop --syncronous --compress=lz4`
 
@@ -182,4 +182,36 @@ https://postgrespro.ru/docs/enterprise/18/plpgsql-check
   pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), flush_lsn)) AS flush_lag
   FROM pg_stat_replication
   WHERE application_name = 'pg_receivewal';
+```
+
+## Запрос для сортировки по `host` с учётом иерархии 
+```
+with recursive
+items as (
+    select * from pro.cluster_topology()
+)
+, tree as (
+    -- 1. базовая часть: выбираем корневые элементы (у которых нет родителя)
+    select 
+        *, 
+        1 as level,
+        array[host] as path -- массив host для правильной сортировки и защиты от циклов
+    from items
+    where parent_host is null
+
+    union all
+
+    -- 2. рекурсивная часть: находим дочерние элементы для текущего уровня
+    select
+        i.*, 
+        t.level + 1,
+        array_append(t.path, i.host)
+    from items as i
+    join tree t on i.parent_host = t.host
+    -- защита от бесконечного цикла, если в данных есть петля (опционально)
+    where array_position(t.path, i.host) is null
+)
+select *
+from tree
+order by path; -- сортировка выстроит элементы в порядке обхода дерева сверху вниз
 ```

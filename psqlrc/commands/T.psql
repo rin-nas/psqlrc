@@ -37,17 +37,19 @@ select
         case when pg_version != lag(pg_version) over() then :'symbol_warning' || ' ' else '' end || pg_version_dot
     ) as U&"role\000Aversion",
 
+    /*
     concat(
         nullif(parent_host, host(parent_addr)),
         E'\n',
         host(parent_addr)
     ) as U&"parent_host\000Aparent_addr",
+    */
 
     concat(
-        nullif(host, host(addr)),
+        case when level > 1 then repeat(' ', (level - 2) * 2) || '└─ ' end, host,
         E'\n',
-        host(addr)
-    ) as U&"host ↓\000Aaddr",
+        case when level > 1 then repeat(' ', (level - 2) * 2) || '   ' end, host(addr)
+    ) as U&"host\000Aaddr",
 
     concat(
         concat_ws(' ',
