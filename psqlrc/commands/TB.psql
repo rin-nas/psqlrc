@@ -22,15 +22,17 @@
 
 select
     \if `echo ':biha_config_columns' | grep -qx 'deny_wal_sources' && echo 1 || echo 0`
-        concat_ws('     ',
-            coalesce(pn.id::text, case when t.is_primary or s.state = 'REFEREE' then '' else :'symbol_red' end),
-            c.deny_wal_sources
-        ) as U&"parent_id\000Adeny_wal_sources",
-    \else
-        coalesce(pn.id::text, case when t.is_primary or s.state = 'REFEREE' then '' else :'symbol_red' end) as parent_id,
+        coalesce(c.deny_wal_sources, '') as deny_wal_sources,
     \endif
 
-    n.id as "id ↓",
+    concat(
+        case
+            when t.is_primary or s.state = 'REFEREE' then ''
+            when pn.id /*t.level*/ is null then :'symbol_red' || ' '
+            else repeat(' ', (t.level - 2) * 2) || '└─ '
+        end,
+        n.id
+    ) as id,
 
     state_symbol || ' ' || s.state as state,
 
@@ -121,7 +123,7 @@ cross join coalesce(
         else /* PRESTARTUP, STARTUP, CSTATE_FORMING, FOLLOWER_OFFERED, CANDIDATE */ :'symbol_yellow'
    end
 ) as state_symbol
-order by n.id;
+order by t.path nulls last, n.id;
 
 \if :biha_referee_need
     \echo :hint'HINT: BiHA total nodes = 2, so а referee need':reset
