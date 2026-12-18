@@ -229,7 +229,8 @@ m as (
 )
 -- select * from p; -- для отладки
 select
-    p.level, p.is_primary,
+    p.level,
+    p.is_primary,
     parent.real_host as parent_host,
     parent.real_addr as parent_addr,
     p.real_host as host,
@@ -242,7 +243,8 @@ select
     p.pg_settings,
     p.ping_latency, p.ping_time_diff, p.ping_local_duration, p.ping_remote_duration,
     p.os_uptime, p.os_release, p.os_hostname, p.os_addrs, p.os_mem_total, p.os_nproc, p.os_load_1m, p.os_load_5m, p.os_load_15m,
-    (p.pg_sr).*, (p.pg_rs).*
+    (p.pg_sr).*, (p.pg_rs).*,
+    p.path
 from p
 left join lateral (
     select array_agg(cs.value) as parent_hosts
