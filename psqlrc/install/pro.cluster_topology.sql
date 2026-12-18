@@ -203,33 +203,29 @@ m as (
 )
 -- select * from p; -- для отладки
 -- Шаг 4. Финальная сборка колонок.
-, h as (
+, rh as (
     select distinct
            t.addr,
            split_part(t.host, '.', 1) as host -- sub.domain.com -> sub
     from pro.resolve_hosts() as t
+    -- limit 0 -- для теста
 )
 select
     p.level, p.is_primary,
 
     coalesce(
-        (select h.host from h where h.addr = p.ping_remote_addr limit 1), --resolves addr to host
-        pc.host
+        (select rh.host from rh where rh.addr = p.ping_remote_addr limit 1), --resolves addr to host
+        pc.parent_host -- retrieves from primary_conninfo
     ) as parent_host,
 
     -- p.parent_addr использовать нельзя, т.к. в значении может быть локальный IP 127.0.0.1, если этот запрос
     -- выполняется на узле с ролью "мастер" с локальным подключением или по сокету, а нам нужен внешний IP
     coalesce(
         p.ping_remote_addr,
-        (select h.addr from h where h.host = pc.host limit 1) --resolves host to addr
+        (select rh.addr from rh where rh.host = pc.parent_host limit 1) --resolves host to addr
     ) as parent_addr,
 
-    coalesce(
-        (select h.host from h where h.addr = a.addr limit 1), --resolves addr to host
-        (p.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
-    ) as host,
-
-    a.addr, p.port,
+    h.host, a.addr, p.port,
     p.last_lsn, p.receive_uptime, p.reply_ago,
     p.started_at, p.start_uptime, p.loaded_at, p.load_uptime,
     p.wal_replay_pause_state,
@@ -239,17 +235,27 @@ select
     p.os_uptime, p.os_release, p.os_hostname, p.os_addrs, p.os_mem_total, p.os_nproc, p.os_load_1m, p.os_load_5m, p.os_load_15m,
     (p.pg_sr).*, (p.pg_rs).*
 from p,
+
      coalesce(
          -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
-         (select pp.ping_remote_addr from p as pp where pp.level = 2 and pp.ping_remote_addr != '127.0.0.1' and p.is_primary limit 1),
+         (select pp.ping_remote_addr from p as pp where p.is_primary and pp.level = 2 and pp.ping_remote_addr != '127.0.0.1' limit 1),
          p.addr
      ) as a(addr),
+
+     coalesce(
+         p.os_hostname,
+         (select rh.host from rh where rh.addr = a.addr limit 1), --resolves addr to host
+         (p.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
+     ) as h(host),
+
      -- нет гарантии, что будет хост, а не IP:
-     coalesce((select cs.value
+     coalesce((
+         select cs.value
          from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
          where cs.name in ('host', 'hostaddr')
          order by cs.pos
-         limit 1)) as pc(host);
+         limit 1
+     )) as pc(parent_host);
 
 COMMENT ON VIEW pro.cluster_topology IS 'Cluster topology. Returns servers: master and dependent replicas, including cascaded ones.';
 
