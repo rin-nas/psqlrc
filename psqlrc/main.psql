@@ -460,9 +460,9 @@ select
     \endif
 
     \if :is_archive_active
-        \echo 'Archive mode:          ':archive_mode' (timeout: ':archive_timeout')'
+        \echo 'Archive mode:          ':archive_mode
         \if :{?archive_command}
-            \echo 'Archive command:       ':archive_command
+            \echo 'Archive command:       ':archive_command' (timeout: ':archive_timeout')'
         \endif
         \if :{?restore_command}
             \echo 'Restore command:       ':restore_command

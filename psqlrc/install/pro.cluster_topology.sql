@@ -13,6 +13,7 @@ m as (
            0 as level,
            array[concat_ws(':', a.addr, p.port)] as path
     from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
+         -- TODO? альтернатива: SELECT sender_host, sender_port FROM pg_stat_wal_receiver;
          coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                    from pro.connstring_parse(t.primary_conninfo) as cs
                    where cs.name in ('host', 'hostaddr', 'port'))
@@ -116,6 +117,9 @@ m as (
                    select jsonb_object_agg_strict(name, nullif(trim(setting), '')) as pg_settings
                    from pg_settings
                    where name in (
+                           -- https://postgrespro.ru/docs/enterprise/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-SENDER
+                           -- Передающие серверы. Эти параметры можно задать на любом сервере, который передаёт данные репликации одному или нескольким ведомым. Ведущий сервер всегда является передающим, так что на нём они должны задаваться всегда.
+                           'wal_keep_size',
                            -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-PRIMARY
                            -- Главный сервер. Эти параметры можно задать на главном/ведущем сервере, который должен передавать данные репликации одному или нескольким ведомым.
                            'synchronous_standby_names',

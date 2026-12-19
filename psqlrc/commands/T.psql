@@ -103,7 +103,12 @@ select
     concat(
         pro.size_pretty(last_lsn - restart_lsn),  -- сохранённый размер WAL, удерживаемый слотом
         E'\n',
-        pro.size_pretty(safe_wal_size) -- предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
+        /*
+        safe_wal_size — предел размера WAL, который ещё можно сохранить на диск до момента потери реплики
+            = `max_slot_wal_keep_size`, если есть слот
+            = `wal_keep_size`, если нет слота
+        */
+        pro.size_pretty(coalesce(safe_wal_size, (pg_settings->>'wal_keep_size')::bigint * 1024 * 1024))
     ) as U&"hold_wal_size\000Asafe_wal_size",
 
     concat(
