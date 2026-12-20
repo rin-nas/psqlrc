@@ -30,7 +30,10 @@ select
     ) as U&"start_uptime\000Aload_uptime",
 
     concat(
-        case when is_primary then 'primary' else 'replica' end,
+        case when is_primary  then 'primary'
+             when is_postgres then 'replica'
+             else application_name -- pg_receivewal, pg_basebackup, pg_probackup, pgbackrest, barman, wal-g, debezium, ...
+        end,
         E'\n',
         case when pg_version != lag(pg_version) over() then :'symbol_warning' || ' ' else '' end || pg_version_dot
     ) as U&"role\000Aversion",
