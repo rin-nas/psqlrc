@@ -56,6 +56,7 @@ m as (
     -- master
     (select 1                          as level,
             m.is_primary               as is_primary,
+            true                       as is_postgres,
             null::inet                 as parent_addr,
             m.addr                     as addr,
             m.port                     as port,
@@ -72,6 +73,9 @@ m as (
     --replicas
     select r.level + 1           as level,
            false                 as is_primary,
+           (    (d.pg_sr).replay_lsn is not null
+                and (d.pg_sr).application_name !~* '^(pg_receivewal|pg_basebackup|pg_probackup|pgbackrest|barman|wal-g|debezium)'
+           )                     as is_postgres,
            r.addr                as parent_addr,
            (d.pg_sr).client_addr as addr,
            r.port,
@@ -93,7 +97,6 @@ m as (
                 from pg_stat_replication as pg_sr                                        -- https://postgrespro.ru/docs/postgresql/current/monitoring-stats#MONITORING-PG-STAT-REPLICATION-VIEW
                 left join pg_replication_slots as pg_rs on pg_sr.pid = pg_rs.active_pid  -- https://postgrespro.ru/docs/postgresql/current/view-pg-replication-slots
                 cross join coalesce(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) as w(last_lsn)
-                where pg_sr.client_addr is not null  -- пример: архивация WAL через pg_receivewal с локальным подключением (pg_receivewal --directory=/save_wal_dir/ --no-loop --syncronous --compress=lz4)
             $sql$,
             true --fail_on_error
            ) as d (last_lsn       pg_lsn,
@@ -102,7 +105,8 @@ m as (
                    receive_uptime interval,
                    reply_ago      interval),
            concat_ws(':', (d.pg_sr).client_addr, r.port) as hp(host_port)
-    where array_position(r.path, hp.host_port) is null -- защита от зацикливания с дубликатами
+    where r.is_postgres -- подключаемся только к настоящим репликам
+      and array_position(r.path, hp.host_port) is null -- защита от зацикливания с дубликатами
       and abs(r.level) < 100 -- защита от зацикливания с бесконечной рекурсией
 )
 -- select * from r order by r.level; -- для отладки
@@ -203,7 +207,7 @@ m as (
                   os_load_1m   numeric,
                   os_load_5m   numeric,
                   os_load_15m  numeric
-          ) on true
+          ) on r.is_postgres
 )
 -- select * from t; -- для отладки
 -- Шаг 4. Финальная сборка колонок.
@@ -235,6 +239,7 @@ m as (
 select
     p.level,
     p.is_primary,
+    p.is_postgres,
     parent.real_host as parent_host,
     parent.real_addr as parent_addr,
     p.real_host as host,
