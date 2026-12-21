@@ -4,6 +4,7 @@ CREATE EXTENSION IF NOT EXISTS file_fdw SCHEMA pro;
 CREATE SERVER IF NOT EXISTS file_srv FOREIGN DATA WRAPPER file_fdw;
 
 -- DROP FOREIGN TABLE IF EXISTS pro.resolve_hosts;
+-- Linux команда `getent ahosts` без указания имени хоста выведет содержимое файла `/etc/hosts`
 CREATE FOREIGN TABLE pro.resolve_hosts (line text) SERVER file_srv OPTIONS (program 'getent ahosts', format 'text');
 
 -- natural sort https://www.postgresql.org/docs/15/collation.html#COLLATION-CREATE

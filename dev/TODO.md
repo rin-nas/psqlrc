@@ -69,7 +69,11 @@ https://habr.com/ru/companies/postgrespro/articles/992426/#commit_b3ce55f41
 * Добавить сколько времени назад были изменены файлы `config_file`, `hba_file`, `log_filename`, `~/.pgpass`?
 * https://gitlab.com/depesz/pgWikiDont/-/blob/master/pgWikiDont.sql
 
-* max_wal_size - Максимальный размер, до которого может вырастать WAL во время автоматических контрольных точек. Это мягкий предел; размер WAL может превышать max_wal_size при особых обстоятельствах, например при большой нагрузке, сбое в archive_command/archive_library или при большом значении wal_keep_size.
+* checkpoint_timeout - Максимальное время между автоматическими контрольными точками в WAL.
+* min_wal_size - Пока WAL занимает на диске меньше этого объёма, старые файлы WAL в контрольных точках всегда перерабатываются, а не удаляются. 
+*                Это позволяет зарезервировать достаточно места для WAL, чтобы справиться с резкими скачками использования WAL, например, при выполнении больших пакетных заданий.
+* max_wal_size - Максимальный размер, до которого может вырастать WAL во время автоматических контрольных точек. 
+*                Это мягкий предел; размер WAL может превышать max_wal_size при особых обстоятельствах, например при большой нагрузке, сбое в archive_command/archive_library или при большом значении wal_keep_size.
 * wal_keep_size - Задаёт минимальный объём прошлых файлов WAL, который будет сохраняться в каталоге pg_wal, чтобы ведомый сервер мог выбрать их при потоковой репликации.
 * max_slot_wal_keep_size - Задаёт максимальный размер файлов WAL, который может оставаться в каталоге pg_wal для слотов репликации после выполнения контрольной точки.
 
@@ -168,21 +172,6 @@ Unicode Character U+FE0F is Variation Selector-16 (VS16), a special hidden code 
 
 ## Попробовать затащить plpgsql_check — статический анализ кода для PL/pgSQL
 https://postgrespro.ru/docs/enterprise/18/plpgsql-check
-
-## pg_receivewal
-Настроить на кластере с Бихой архивацию логов через `pg_receivewal`, посмотреть, как он отображается в `psqlrc` и `pg_stat_replication`
-`pg_receivewal --directory=/save_wal_dir/ --no-loop --syncronous --compress=lz4`
-
-```sql
-  SELECT
-  application_name,
-  client_addr,
-  state,
-  pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), write_lsn)) AS write_lag,
-  pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), flush_lsn)) AS flush_lag
-  FROM pg_stat_replication
-  WHERE application_name = 'pg_receivewal';
-```
 
 ## Запрос для сортировки по `host` с учётом иерархии 
 ```

@@ -39,7 +39,7 @@ select
     ) as U&"role\000Aversion",
 
     concat(
-        case when level > 1 then repeat(' ', (level - 2) * 3) || '└─ ' end, host,
+        case when level > 1 then repeat(' ', (level - 2) * 3) || '└─ ' end, coalesce(host, '[local]'),
         E'\n',
         case when level > 1 then repeat(' ', (level - 2) * 3) || '   ' end, host(addr)
     ) as U&"host\000Aaddr",
@@ -79,8 +79,8 @@ select
                   ' + ' || pro.size_pretty(sent_lsn  - write_lsn),  -- data receiving WAL stream on replica from network by walreciever
                   ' + ' || pro.size_pretty(write_lsn - flush_lsn),  -- data writing WAL on disk on replica by walreciever
                   ' + ' || pro.size_pretty(flush_lsn - replay_lsn), -- data applying (replaying) WAL as a recovery process
-                  ' = ' || case when (last_lsn  - replay_lsn) > 1024*1024*100 then :'symbol_warning' || ' ' else '' end
-                        || pro.size_pretty(last_lsn  - replay_lsn)  -- total
+                  ' = ' || case when (last_lsn  - coalesce(replay_lsn, flush_lsn)) > 1024*1024*100 then :'symbol_warning' || ' ' else '' end
+                        || pro.size_pretty(last_lsn  - coalesce(replay_lsn, flush_lsn))  -- total
               ), '(.{22})\s*(?=[=+])', E'\\1\n')
     end as U&"lag_size\000Asend+write+flush+replay=total",
 

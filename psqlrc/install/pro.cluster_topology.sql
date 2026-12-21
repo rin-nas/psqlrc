@@ -51,6 +51,7 @@ m as (
       and abs(m.level) < 100 -- защита от зацикливания с бесконечной рекурсией
 )
 -- select * from m order by m.level desc; -- для отладки
+
 -- Шаг 2. Движемся от корня к листам с целью получить информацию о репликах.
 , r as (
     -- master
@@ -73,7 +74,7 @@ m as (
     --replicas
     select r.level + 1           as level,
            false                 as is_primary,
-           (    (d.pg_sr).replay_lsn is not null
+           (    (d.pg_sr).replay_lsn is not null -- test: pg_receivewal --directory=/save_wal_dir/ --no-loop --synchronous --compress=lz4
                 and (d.pg_sr).application_name !~* '^(pg_receivewal|pg_basebackup|pg_probackup|pgbackrest|barman|wal-g|debezium)'
            )                     as is_postgres,
            r.addr                as parent_addr,
@@ -109,12 +110,16 @@ m as (
       and array_position(r.path, hp.host_port) is null -- защита от зацикливания с дубликатами
       and abs(r.level) < 100 -- защита от зацикливания с бесконечной рекурсией
 )
--- select * from r order by r.level; -- для отладки
--- Шаг 3. Собираем информацию со всех серверов, подключаясь к каждому из них.
-, t as (
-    select r.*, d.*
-    from r
-    left join pro.dblink(
+-- select *, (pg_sr).* from r order by r.level; -- для отладки
+
+-- Шаг 3. Собираем информацию со всех серверов СУБД, подключаясь к каждому из них.
+, i as (
+    select
+        r.addr as pg_addr,
+        r.port as pg_port,
+        d.*
+    from r,
+    pro.dblink(
            format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
            $sql$
                with guc as (
@@ -207,9 +212,17 @@ m as (
                   os_load_1m   numeric,
                   os_load_5m   numeric,
                   os_load_15m  numeric
-          ) on r.is_postgres
+          )
+    where r.is_postgres -- подключаемся только к настоящим репликам
+)
+-- select * from i; -- для отладки
+, t as (
+    select r.*, i.*
+    from r
+    left join i on (r.addr, r.port) is not distinct from (i.pg_addr, i.pg_port)
 )
 -- select * from t; -- для отладки
+
 -- Шаг 4. Финальная сборка колонок.
 , rh as (
     select distinct
@@ -235,7 +248,7 @@ m as (
             (t.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
         ) as h(real_host)
 )
--- select * from p; -- для отладки
+--select * from p; -- для отладки
 select
     p.level,
     p.is_primary,
@@ -256,16 +269,11 @@ select
     p.path
 from p
 left join lateral (
-    select array_agg(cs.value) as parent_hosts
-    from pro.connstring_parse(p.pg_settings->>'primary_conninfo') as cs
-    where not p.is_primary and cs.name in ('host', 'hostaddr')
-) as pc on true
-left join lateral (
     select pp.real_host, pp.real_addr
     from p as pp
-    where array[host(pp.real_addr), pp.real_host]::text[] && pc.parent_hosts -- пересечение массивов
-) as parent on true
-;
+    where pp.addr = p.parent_addr
+    limit 1
+) as parent on true;
 
 COMMENT ON VIEW pro.cluster_topology IS 'Cluster topology. Returns servers: master and dependent replicas, including cascaded ones.';
 
