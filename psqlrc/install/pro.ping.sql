@@ -114,6 +114,7 @@ exception
             message = exception_message,
             detail  = concat_ws(E'\n',
                             nullif(exception_detail, ''),
+                            -- протоколируем строку подключения целиком, потому что пароль должен храниться в файле .pgpass
                             'connection_str: ' || connection_str,
                             'CONTEXT: ' || nullif(exception_context, '')
                       ),

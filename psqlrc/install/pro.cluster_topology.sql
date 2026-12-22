@@ -135,7 +135,7 @@ m as (
                            'synchronized_standby_slots',
                            -- https://postgrespro.ru/docs/postgresql/current/runtime-config-replication#RUNTIME-CONFIG-REPLICATION-STANDBY
                            -- Ведомые серверы. Эти параметры управляют поведением ведомого сервера, который будет получать данные репликации. На ведущем сервере они не играют никакой роли.
-                           'primary_conninfo',
+                           'primary_conninfo', -- берём строку подключения целиком, потому что пароль должен храниться в файле .pgpass
                            'primary_slot_name',
                            'hot_standby',
                            'max_standby_archive_delay',

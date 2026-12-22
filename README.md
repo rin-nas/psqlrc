@@ -169,7 +169,9 @@ ln -sv ~/psqlrc/main.psql ~/.psqlrc
 psql -v pro=0 -q -f ~/psqlrc/commands/INSTALL.psql
 
 # 4) добавьте в файл .pgpass для пользователя psqlrc_user пароль (на каждом узле кластера!)
-echo '*:*:*:psqlrc_user:my_secret' >> ~/.pgpass && chmod 600 ~/.pgpass
+set +o history  # отключаем запись истории введённых команд, чтобы не скомпрометировать пароль
+echo '*:*:psqlrc_db:psqlrc_user:my_secret' >> ~/.pgpass && chmod 600 ~/.pgpass
+set +o history  # включаем запись истории
 ```
 
 Пример файла `pg_hba.conf` с простыми и понятными правилами доступа, которые подходят для тестовых сред.
