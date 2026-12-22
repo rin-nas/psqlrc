@@ -36,7 +36,7 @@
 \endif
 \connect psqlrc_db
 \echo
-\echo :head'Database "':DBNAME'"':reset
+\echo :head'Database ':"DBNAME":reset
 START TRANSACTION;
     \include :script_dir/install.psql
 COMMIT;
@@ -44,19 +44,19 @@ COMMIT;
 \if :biha_db_exists
     \connect biha_db
     \echo
-    \echo :head'Database "':DBNAME'"':reset
+    \echo :head'Database ':"DBNAME":reset
     START TRANSACTION;
         \include :script_dir/install.psql
     COMMIT;
 \endif
 
-\if `test ':DBNAME' != ':DBNAME_ORIGINAL' && echo 1 || echo 0`
+\if `test :'DBNAME' != :'DBNAME_ORIGINAL' && echo 1 || echo 0`
     \connect :DBNAME_ORIGINAL
 \endif
 
 \echo :hint'For user "psqlrc_user", do it on all servers of database cluster:':reset
 \echo :hint'1. Save password in file "~/.pgpass"':reset
-\echo :hint'2. Check (if necessary) remote authentification possibility (see file "':hba_file'")':reset
+\echo :hint'2. Check (if necessary) remote authentification possibility (see file ':"hba_file"')':reset
 
 \if :ERROR
     \echo :error'Install fail':reset

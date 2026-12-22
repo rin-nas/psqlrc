@@ -20,7 +20,7 @@ BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
     \gset
 
     \if :is_config_file_error
-        \echo :error'Errors found in config file "':config_file'"':reset
+        \echo :error'Errors found in config file ':"config_file":reset
 
         with fs as (
             select distinct on (name) *
@@ -37,7 +37,7 @@ BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
     \endif
 
     \if :is_hba_file_error
-        \echo :error'Errors found in hba file "':hba_file'"':reset
+        \echo :error'Errors found in hba file ':"hba_file":reset
 
         select *
         from pg_hba_file_rules

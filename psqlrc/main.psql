@@ -201,11 +201,11 @@ select
 \set PROMPT_OS :PROMPT_OS'  %`whoami`@%`hostname`[%`hostname -I | xargs`] %`pwd`'
 
 -- pg_version pg_build  user@host:port/database
-\set PROMPT_PG :pg_version'':pg_build'  %n@%M:%>/%/'
+\set PROMPT_PG :pg_version:pg_build'  %n@%M:%>/%/'
 
-\if `test ':pro' = color && echo 1 || echo 0`
+\if `test :'pro' = color && echo 1 || echo 0`
     -- в Ubuntu 26.04 LTS в терминале v3.58.0 для GNOME 49 цветная строка отображается, но слишком длинная обрезается!
-    \set PROMPT_PG :pg_version'':gray'':pg_build' ':yellow'%n':cyan'@':orange'%M':cyan':':green'%>':blue'/%/':reset
+    \set PROMPT_PG :pg_version:gray:pg_build' ':yellow'%n':cyan'@':orange'%M':cyan':':green'%>':blue'/%/':reset
 \endif
 
 \set PROMPT1 '\n':PROMPT_OS'\n':PROMPT_PG'\n':PROMPT2
@@ -254,7 +254,7 @@ select
         \endif
 
         -- определяем роль СУБД - мастер или реплика
-        \if `test -r ':data_directory' && test -x ':data_directory' && echo 1 || echo 0`
+        \if `test -r :'data_directory' && test -x :'data_directory' && echo 1 || echo 0`
             -- если прав доступа хватило
             \set is_primary `test -f ':data_directory/standby.signal' && echo 0 || echo 1`
         \endif
@@ -265,7 +265,7 @@ select
     \else
         -- если прав доступа не хватило, получаем is_primary альтернативным способом
         -- но определять роль СУБД через SQL функцию pg_is_in_recovery() не всегда корректно
-        \set is_primary `test ':pg_is_in_recovery' = f && echo 1 || echo 0`
+        \set is_primary `test :'pg_is_in_recovery' = f && echo 1 || echo 0`
     \endif
 
     \if :{?data_directory}
@@ -288,13 +288,13 @@ select
     \endif
 
     -- вычисляем ссылки и размеры директорий
-    \if `test ':pro' = 1 && echo 1 || echo 0`
+    \if `test :'pro' = 1 && echo 1 || echo 0`
         \if :is_local_connection
             select now() as calc_dir_size_start \gset
 
             -- data_directory
-            \set data_directory_used_size `timeout ':os_command_timeout' du -sh ':data_directory' | grep -oP '^\S+'`
-            \set df_stdout `df -h ':data_directory' | tail -1`
+            \set data_directory_used_size `timeout :'os_command_timeout' du -sh :'data_directory' | grep -oP '^\S+'`
+            \set df_stdout `df -h :'data_directory' | tail -1`
             select a[4]           as data_directory_free_size,
                    left(a[5], -1) as data_directory_used_percent,
                    a[6]           as data_directory_mounted_to
@@ -303,15 +303,15 @@ select
             \gset
 
             -- wal_directory
-            \set wal_real_directory `readlink -f ':wal_directory'`
-            \if `test ':wal_directory' = ':wal_real_directory' && echo 1 || echo 0`
+            \set wal_real_directory `readlink -f :'wal_directory'`
+            \if `test :'wal_directory' = :'wal_real_directory' && echo 1 || echo 0`
                 \unset wal_real_directory
                 \set wal_dir :wal_directory
             \else
                 \set wal_dir :wal_real_directory
             \endif
-            \set wal_directory_used_size `timeout ':os_command_timeout' du -sh ':wal_dir' | grep -oP '^\S+'`
-            \set df_stdout `df -h ':wal_dir' | tail -1`
+            \set wal_directory_used_size `timeout :'os_command_timeout' du -sh :'wal_dir' | grep -oP '^\S+'`
+            \set df_stdout `df -h :'wal_dir' | tail -1`
             select a[4]           as wal_directory_free_size,
                    left(a[5], -1) as wal_directory_used_percent,
                    a[6]           as wal_directory_mounted_to
@@ -321,15 +321,15 @@ select
 
             -- log_directory
             \if :{?log_directory}
-                \set log_real_directory `readlink -f ':log_directory'`
-                \if `test ':log_directory' = ':log_real_directory' && echo 1 || echo 0`
+                \set log_real_directory `readlink -f :'log_directory'`
+                \if `test :'log_directory' = :'log_real_directory' && echo 1 || echo 0`
                     \unset log_real_directory
                     \set log_dir :log_directory
                 \else
                     \set log_dir :log_real_directory
                 \endif
-                \set log_files_used_size `timeout ':os_command_timeout' find ':log_dir' -maxdepth 1 -type f -exec du -ch {} + | tail -1 | grep -oP '^\S+'`
-                \set df_stdout `df -h ':log_dir' | tail -1`
+                \set log_files_used_size `timeout :'os_command_timeout' find :'log_dir' -maxdepth 1 -type f -exec du -ch {} + | tail -1 | grep -oP '^\S+'`
+                \set df_stdout `df -h :'log_dir' | tail -1`
                 select a[4]           as log_directory_free_size,
                        left(a[5], -1) as log_directory_used_percent,
                        a[6]           as log_directory_mounted_to
@@ -345,7 +345,7 @@ select
     --------------------------------------------------------------------------------------------------------------------
     -- выводим информационные сообщения
 
-    \if `test ':pro' = 1 && echo 1 || echo 0`
+    \if `test :'pro' = 1 && echo 1 || echo 0`
         \if :is_local_connection
             \echo :head'\n# OS ':reset
             \echo `top -bn1 | head -5`
@@ -369,9 +369,9 @@ select
         \set str 'Data directory:        ':data_directory
         \if :{?data_directory_used_size}
             \set color :reset
-            \if `test ':data_directory_used_percent' -gt 95 && echo 1 || echo 0`
+            \if `test :'data_directory_used_percent' -gt 95 && echo 1 || echo 0`
                 \set color :red
-            \elif `test ':data_directory_used_percent' -gt 90 && echo 1 || echo 0`
+            \elif `test :'data_directory_used_percent' -gt 90 && echo 1 || echo 0`
                 \set color :orange
             \endif
             \set str :str:color' (size: ':data_directory_used_size' used, ':data_directory_free_size' free)':reset
@@ -386,9 +386,9 @@ select
         \endif
         \if :{?wal_directory_used_size}
             \set color :reset
-            \if `test ':wal_directory_used_percent' -gt 95 && echo 1 || echo 0`
+            \if `test :'wal_directory_used_percent' -gt 95 && echo 1 || echo 0`
                 \set color :red
-            \elif `test ':wal_directory_used_percent' -gt 90 && echo 1 || echo 0`
+            \elif `test :'wal_directory_used_percent' -gt 90 && echo 1 || echo 0`
                 \set color :orange
             \endif
             \set str :str:color' (size: ':wal_directory_used_size' used, ':wal_directory_free_size' free)':reset
@@ -403,9 +403,9 @@ select
         \endif
         \if :{?log_files_used_size}
             \set color :reset
-            \if `test ':log_directory_used_percent' -gt 90 && echo 1 || echo 0`
+            \if `test :'log_directory_used_percent' -gt 90 && echo 1 || echo 0`
                 \set color :red
-            \elif `test ':log_directory_used_percent' -gt 80 && echo 1 || echo 0`
+            \elif `test :'log_directory_used_percent' -gt 80 && echo 1 || echo 0`
                 \set color :orange
             \endif
             \set str :str:color' (size: ':log_files_used_size' used, ':log_directory_free_size' free)':reset
@@ -415,9 +415,9 @@ select
 
     \if :{?used_connections_percent}
         \set color :reset
-        \if `test ':used_connections_percent' -gt 85 && echo 1 || echo 0`
+        \if `test :'used_connections_percent' -gt 85 && echo 1 || echo 0`
             \set color :red
-        \elif `test ':used_connections_percent' -gt 70 && echo 1 || echo 0`
+        \elif `test :'used_connections_percent' -gt 70 && echo 1 || echo 0`
             \set color :orange
         \endif
         \echo 'Connections:           ':used_connections' of ':max_connections' ':color'(used ':used_connections_percent'%)':reset
@@ -435,7 +435,7 @@ select
         \if :wal_receive_count
             \echo 'Server role:           ':replica_active_style'replica':reset' (read only)'
             \echo 'WAL receive (1):       ':wal_receive_from
-            \if `test ':recovery_min_apply_delay' != 0 && echo 1 || echo 0`
+            \if `test :'recovery_min_apply_delay' != 0 && echo 1 || echo 0`
                 \echo 'Min apply delay:       ':recovery_min_apply_delay
             \endif
         \else
@@ -526,34 +526,34 @@ select
     \endif
 
     \if :{?data_directory_mounted_to}
-        \if `test ':data_directory_mounted_to' = '/' && echo 1 || echo 0`
-            \echo :warn'WARNING: data directory "':data_directory'" mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
+        \if `test :'data_directory_mounted_to' = '/' && echo 1 || echo 0`
+            \echo :warn'WARNING: data directory ':"data_directory"' mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
         \endif
     \endif
 
     \if :{?wal_directory_mounted_to}
-        \if `test ':wal_directory_mounted_to' = '/' && echo 1 || echo 0`
-            \echo :warn'WARNING: wal directory "':wal_dir'" mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
+        \if `test :'wal_directory_mounted_to' = '/' && echo 1 || echo 0`
+            \echo :warn'WARNING: wal directory ':"wal_dir"' mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
         \endif
         select :'wal_directory_mounted_to' = :'data_directory_mounted_to' as flag \gset
         \if :flag
-            \echo :hint'HINT: wal directory "':wal_directory'" mount point is the same, that data directory "':data_directory'".':reset
+            \echo :hint'HINT: wal directory ':"wal_directory"' mount point is the same, that data directory ':"data_directory"'.':reset
             \echo :hint'      It is recommended to separate the mount points into different partitions with a dedicated quota of free space':reset
         \endif
     \endif
 
     \if :{?log_directory_mounted_to}
-        \if `test ':log_directory_mounted_to' = '/' && echo 1 || echo 0`
-            \echo :warn'WARNING: log directory "':log_directory'" mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
+        \if `test :'log_directory_mounted_to' = '/' && echo 1 || echo 0`
+            \echo :warn'WARNING: log directory ':"log_directory" mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
         \endif
         select :'log_directory_mounted_to' = :'data_directory_mounted_to' as flag \gset
         \if :flag
-            \echo :warn'WARNING: log directory "':log_directory'" mount point is the same, that data directory "':data_directory'".':reset
+            \echo :warn'WARNING: log directory ':"log_directory"' mount point is the same, that data directory ':"data_directory"'.':reset
             \echo :warn'         It is recommended to separate the mount points into different partitions with a dedicated quota of free space':reset
         \else
             select :'log_directory_mounted_to' = :'wal_directory_mounted_to' as flag \gset
             \if :flag
-                \echo :warn'WARNING: log directory "':log_directory'" mount point is the same, that wal directory "':wal_directory'".':reset
+                \echo :warn'WARNING: log directory ':"log_directory"' mount point is the same, that wal directory ':"wal_directory"'.':reset
                 \echo :warn'         It is recommended to separate the mount points into different partitions with a dedicated quota of free space':reset
             \endif
         \endif

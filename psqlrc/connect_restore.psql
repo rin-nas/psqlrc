@@ -1,5 +1,5 @@
 \if :{?DBNAME_ORIGINAL}
-    \if `test ':DBNAME' != ':DBNAME_ORIGINAL' && echo 1 || echo 0`
+    \if `test :'DBNAME' != :'DBNAME_ORIGINAL' && echo 1 || echo 0`
         \include :script_dir/quiet_in.psql
             \connect :DBNAME_ORIGINAL
         \include :script_dir/quiet_out.psql

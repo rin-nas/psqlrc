@@ -34,7 +34,7 @@
 GRANT pg_monitor  TO psqlrc_role; -- for extensions too, like pg_buffercache
 GRANT psqlrc_role TO psqlrc_user;
 
-\if `test ':DBNAME' = 'biha_db' && echo 1 || echo 0`
+\if `test :'DBNAME' = 'biha_db' && echo 1 || echo 0`
     -- https://postgrespro.ru/docs/enterprise/current/biha-administration#BIHA-ROLES
     GRANT psqlrc_role TO biha_replication_user;
     -- fix for 'BIHA_CLUSTER_MANAGEMENT_ROLE' vs 'biha_cluster_management_role'
@@ -60,7 +60,7 @@ CREATE SCHEMA pro;
 \include :script_dir/install/pro.cluster_topology.sql
 \include :script_dir/log_read.sql
 
-\if `test ':DBNAME' = 'biha_db' && echo 1 || echo 0`
+\if `test :'DBNAME' = 'biha_db' && echo 1 || echo 0`
     \include :script_dir/install/biha.status_changed_log.sql
 \endif
 
@@ -93,7 +93,7 @@ WHERE c.relkind = 'f'
 \echo :head'Revoke privileges from database objects':reset
 -- https://postgrespro.ru/docs/postgresql/current/ddl-priv (see PUBLIC)
 -- https://postgrespro.ru/docs/postgresql/current/sql-revoke
-\if `test ':DBNAME' = 'psqlrc_db' && echo 1 || echo 0`
+\if `test :'DBNAME' = 'psqlrc_db' && echo 1 || echo 0`
     REVOKE ALL ON DATABASE :"DBNAME" FROM PUBLIC; -- отнимаем привилегии CREATE, CONNECT, TEMPORARY
 \endif
 -- https://github.com/rin-nas/postgresql-patterns-library/blob/master/dev/role_PUBLIC_revoke_privileges.md

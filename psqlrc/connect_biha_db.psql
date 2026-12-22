@@ -12,7 +12,7 @@
 
 \set DBNAME_ORIGINAL :DBNAME
 
-\if `test ':DBNAME' != 'biha_db' && echo 1 || echo 0`
+\if `test :'DBNAME' != 'biha_db' && echo 1 || echo 0`
     \include :script_dir/quiet_in.psql
         \connect biha_db
     \include :script_dir/quiet_out.psql

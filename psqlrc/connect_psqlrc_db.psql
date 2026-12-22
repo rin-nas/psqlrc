@@ -12,7 +12,7 @@
 \endif
 
 \set DBNAME_ORIGINAL :DBNAME
-\if `test ':DBNAME' != 'psqlrc_db' && echo 1 || echo 0`
+\if `test :'DBNAME' != 'psqlrc_db' && echo 1 || echo 0`
     \include :script_dir/quiet_in.psql
         \connect psqlrc_db
     \include :script_dir/quiet_out.psql

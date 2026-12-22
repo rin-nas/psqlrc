@@ -25,7 +25,7 @@
 
 \connect postgres
 \echo
-\echo :head'Database "':DBNAME'"':reset
+\echo :head'Database ':"DBNAME":reset
 DROP SCHEMA IF EXISTS pro CASCADE; -- old version of psqlrc
 
 \echo
@@ -35,7 +35,7 @@ DROP DATABASE IF EXISTS psqlrc_db WITH (FORCE);
 \if :biha_db_exists
     \connect biha_db
     \echo
-    \echo :head'Database "':DBNAME'"':reset
+    \echo :head'Database ':"DBNAME":reset
     DROP SCHEMA IF EXISTS pro CASCADE;
 \endif
 
@@ -46,7 +46,7 @@ START TRANSACTION;
     DROP USER IF EXISTS psqlrc_user;
 COMMIT;
 
-\if `test ':DBNAME' != ':DBNAME_ORIGINAL' && echo 1 || echo 0`
+\if `test :'DBNAME' != :'DBNAME_ORIGINAL' && echo 1 || echo 0`
     \connect :DBNAME_ORIGINAL
 \endif
 

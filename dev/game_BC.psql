@@ -17,7 +17,7 @@
 
 \prompt 'Введите загаданное число: ' bc_guess
 
-\if `test -z ':bc_guess' && echo 1 || echo 0`
+\if `test -z :'bc_guess' && echo 1 || echo 0`
     \echo :warn'Ничего не введено, вы вышли из игры':reset
     \unset bc_secret
     \quit

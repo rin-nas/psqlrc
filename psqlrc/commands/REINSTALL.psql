@@ -26,14 +26,14 @@
 -- old version of psqlrc
 \connect postgres
 \echo
-\echo :head'Database "':DBNAME'"':reset
+\echo :head'Database ':"DBNAME":reset
 DROP SCHEMA IF EXISTS pro CASCADE;
 
 DROP DATABASE IF EXISTS psqlrc_db WITH (FORCE);
 CREATE DATABASE psqlrc_db;
 \connect psqlrc_db
 \echo
-\echo :head'Database "':DBNAME'"':reset
+\echo :head'Database ':"DBNAME":reset
 START TRANSACTION;
     \include :script_dir/install.psql
 COMMIT;
@@ -41,7 +41,7 @@ COMMIT;
 \if :biha_db_exists
     \connect biha_db
     \echo
-    \echo :head'Database "':DBNAME'"':reset
+    \echo :head'Database ':"DBNAME":reset
     START TRANSACTION;
         DROP SCHEMA IF EXISTS pro CASCADE;
         \include :script_dir/install.psql
