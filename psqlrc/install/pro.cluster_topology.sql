@@ -13,7 +13,11 @@ m as (
            0 as level,
            array[concat_ws(':', a.addr, p.port)] as path
     from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
-         -- TODO? альтернатива: SELECT sender_host, sender_port FROM pg_stat_wal_receiver;
+         /*
+         Запрос 'SELECT sender_host, sender_port FROM pg_stat_wal_receiver' не подходит,
+         т.к. возвращает информацию исключительно о текущем активном процессе walreceiver.
+         Запрос ниже вернёт хост и порт из настроек, даже если репликация полностью остановлена.
+         */
          coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                    from pro.connstring_parse(t.primary_conninfo) as cs
                    where cs.name in ('host', 'hostaddr', 'port'))

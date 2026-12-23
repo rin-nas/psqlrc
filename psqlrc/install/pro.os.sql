@@ -1,7 +1,7 @@
 -- drop function if exists pro.os();
 
 create function pro.os(
-    uptime    out interval, -- длительность работы ОС
+    uptime    out interval, -- длительность работы ОС (почти аналог Linux команды `uptime`)
     release   out text,     -- версия ядра Linux (аналог Linux команды `uname -r`), например '5.15.0-186-generic'
     hostname  out text,     -- network node hostname (аналог Linux команды `uname -n` или `hostname`)
     addrs     out inet[],   -- список IP адресов (аналог Linux команды `hostname -I`)
