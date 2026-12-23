@@ -29,7 +29,7 @@ m as (
            m.level - 1 as level,
            array_append(m.path, hp.host_port) as path
     from m,
-         pro.dblink(  -- в случае недоступности сетевого соединения dblink() возвратит ошибку
+         pro.dblink_safe(
              m.conninfo,
              $sql$
                  select
@@ -42,12 +42,14 @@ m as (
                                 from pro.connstring_parse(t.primary_conninfo) as cs
                                 where cs.name in ('host', 'hostaddr', 'port'))
                                || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') q(conninfo)
-             $sql$,
-             true --fail_on_error
-         ) as d (is_primary bool,
-                 conninfo   text,
-                 addr       inet,
-                 port       int),
+             $sql$
+         ) as j(data),
+         jsonb_to_record(j.data) as d (
+            is_primary bool,
+            conninfo   text,
+            addr       inet,
+            port       int
+         ),
          concat_ws(':', d.addr, d.port) as hp(host_port)
     where not m.is_primary
       and m.conninfo is not null
@@ -91,25 +93,27 @@ m as (
            d.reply_ago,
            array_append(r.path, hp.host_port) as path
     from r,
-         pro.dblink(
-            format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step2.%s connect_timeout=3', r.addr, r.port, r.level),
-            $sql$
-                select w.last_lsn,
-                       pg_sr,
-                       pg_rs,
-                       now() - pg_sr.backend_start as receive_uptime,
-                       now() - pg_sr.reply_time    as reply_ago
-                from pg_stat_replication as pg_sr                                        -- https://postgrespro.ru/docs/postgresql/current/monitoring-stats#MONITORING-PG-STAT-REPLICATION-VIEW
-                left join pg_replication_slots as pg_rs on pg_sr.pid = pg_rs.active_pid  -- https://postgrespro.ru/docs/postgresql/current/view-pg-replication-slots
-                cross join coalesce(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) as w(last_lsn)
-            $sql$,
-            true --fail_on_error
-           ) as d (last_lsn       pg_lsn,
-                   pg_sr          pg_stat_replication,
-                   pg_rs          pg_replication_slots,
-                   receive_uptime interval,
-                   reply_ago      interval),
-           concat_ws(':', (d.pg_sr).client_addr, r.port) as hp(host_port)
+         pro.dblink_safe(
+             format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step2.%s connect_timeout=3', r.addr, r.port, r.level),
+             $sql$
+                 select w.last_lsn,
+                        pg_sr,
+                        pg_rs,
+                        now() - pg_sr.backend_start as receive_uptime,
+                        now() - pg_sr.reply_time    as reply_ago
+                 from pg_stat_replication as pg_sr                                        -- https://postgrespro.ru/docs/postgresql/current/monitoring-stats#MONITORING-PG-STAT-REPLICATION-VIEW
+                 left join pg_replication_slots as pg_rs on pg_sr.pid = pg_rs.active_pid  -- https://postgrespro.ru/docs/postgresql/current/view-pg-replication-slots
+                 cross join coalesce(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) as w(last_lsn)
+             $sql$
+         ) as j(data),
+         jsonb_to_record(j.data) as d (
+                last_lsn       pg_lsn,
+                pg_sr          pg_stat_replication,
+                pg_rs          pg_replication_slots,
+                receive_uptime interval,
+                reply_ago      interval
+         ),
+         concat_ws(':', (d.pg_sr).client_addr, r.port) as hp(host_port)
     where r.is_postgres -- подключаемся только к настоящим репликам
       and array_position(r.path, hp.host_port) is null -- защита от зацикливания с дубликатами
       and abs(r.level) < 100 -- защита от зацикливания с бесконечной рекурсией
@@ -123,7 +127,7 @@ m as (
         r.port as pg_port,
         d.*
     from r,
-    pro.dblink(
+         pro.dblink_safe(
            format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
            $sql$
                with guc as (
@@ -191,32 +195,33 @@ m as (
                          where cs.name in ('host', 'hostaddr', 'port'))
                         || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_ping connect_timeout=3'
                     ) as ping
-           $sql$,
-           true --fail_on_error
-          ) as d (started_at   timestamptz,
-                  start_uptime interval,
-                  loaded_at    timestamptz,
-                  load_uptime  interval,
-                  wal_replay_pause_state text,
-                  pg_version   text,
-                  pg_settings  jsonb,
+           $sql$
+         ) as j(data),
+         jsonb_to_record(j.data) as d (
+                started_at   timestamptz,
+                start_uptime interval,
+                loaded_at    timestamptz,
+                load_uptime  interval,
+                wal_replay_pause_state text,
+                pg_version   text,
+                pg_settings  jsonb,
 
-                  ping_remote_addr inet,
-                  ping_latency   interval,
-                  ping_time_diff interval,
-                  ping_local_duration interval,
-                  ping_remote_duration interval,
+                ping_remote_addr inet,
+                ping_latency   interval,
+                ping_time_diff interval,
+                ping_local_duration interval,
+                ping_remote_duration interval,
 
-                  os_uptime    interval,
-                  os_release   text,
-                  os_hostname  text,
-                  os_addrs     inet[],
-                  os_mem_total bigint,
-                  os_nproc     bigint,
-                  os_load_1m   numeric,
-                  os_load_5m   numeric,
-                  os_load_15m  numeric
-          )
+                os_uptime    interval,
+                os_release   text,
+                os_hostname  text,
+                os_addrs     inet[],
+                os_mem_total bigint,
+                os_nproc     bigint,
+                os_load_1m   numeric,
+                os_load_5m   numeric,
+                os_load_15m  numeric
+         )
     where r.is_postgres -- подключаемся только к настоящим репликам
 )
 -- select * from i; -- для отладки

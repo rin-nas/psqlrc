@@ -29,7 +29,7 @@
 
 CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 
--- drop function if exists pro.ping(connection_str text);
+drop function if exists pro.ping(connection_str text);
 
 create function pro.ping(
     connection_str text,  -- строка подключения к удалённому серверу
@@ -44,26 +44,14 @@ create function pro.ping(
     returns null on null input
     parallel safe
     SECURITY DEFINER -- due dblink() restriction reason: avoid pass password in connection string, read it from file "~/.pgpass"
-    language plpgsql
+    language sql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
-as $func$
-declare
-    exception_sqlstate   text;
-    exception_message    text;
-    exception_detail     text;
-    exception_hint       text;
-    exception_constraint text;
-    exception_schema     text;
-    exception_table      text;
-    exception_column     text;
-    exception_datatype   text;
-    exception_context    text;
-begin
+begin atomic
     with p as (
         select *,
                clock_timestamp() as local_connection_end
         from clock_timestamp() as t(local_connection_start),
-             pro.dblink(  -- в случае недоступности сетевого соединения dblink() возвратит ошибку
+             pro.dblink_safe(
                    ping.connection_str,
                    $sql$
                        select
@@ -72,12 +60,13 @@ begin
                            clock_timestamp()  as remote_connection_end
                        from pg_stat_activity as a
                        where a.pid = pg_backend_pid()
-                   $sql$,
-                   true --fail_on_error, это работает только при ошибках выполнения SQL запроса
-        ) as s (remote_addr             inet,
-                remote_connection_start timestamptz,
-                remote_connection_end   timestamptz
-               )
+                   $sql$
+             ) as j(data),
+             jsonb_to_record(j.data) as s (
+                 remote_addr             inet,
+                 remote_connection_start timestamptz,
+                 remote_connection_end   timestamptz
+             )
     )
     select p.remote_addr,
            d1.local_duration - d2.remote_duration as latency,
@@ -85,50 +74,19 @@ begin
              (p.remote_connection_end/*T3*/   - p.local_connection_end/*T4*/) ) / 2 as time_diff,
            d1.local_duration,
            d2.remote_duration
-    into   ping.remote_addr, ping.latency, ping.time_diff, ping.local_duration, ping.remote_duration
     from p,
          coalesce(p.local_connection_end/*T4*/ - p.local_connection_start/*T1*/)   as d1(local_duration),
          coalesce(p.remote_connection_end/*T3*/ - p.remote_connection_start/*T2*/) as d2(remote_duration);
-exception
-    -- перехватываем любые исключения уровня SQL и dblink (неверный пароль, неизвестный хост, отказ в соединении, ошибки синтаксиса или прав)
-    -- https://www.postgrespro.ru/docs/postgresql/current/errcodes-appendix
-    when others then
-        -- https://www.postgrespro.ru/docs/postgresql/current/plpgsql-control-structures
-        GET STACKED DIAGNOSTICS
-            exception_sqlstate   := RETURNED_SQLSTATE,
-            exception_message    := MESSAGE_TEXT,
-            exception_detail     := PG_EXCEPTION_DETAIL,
-            exception_hint       := PG_EXCEPTION_HINT,
-            exception_constraint := CONSTRAINT_NAME,
-            exception_schema     := SCHEMA_NAME,
-            exception_table      := TABLE_NAME,
-            exception_column     := COLUMN_NAME,
-            exception_datatype   := PG_DATATYPE_NAME,
-            exception_context    := PG_EXCEPTION_CONTEXT;
-
-        -- превращаем raise error (выполнение запроса прерывается с ошибкой) в raise warning (выполнение запроса продолжается, ошибка запишется в журнал)
-        -- https://www.postgrespro.ru/docs/postgresql/current/plpgsql-errors-and-messages
-        -- raise;         -- raise the original exception (так работает, но нам нужен warning)
-        -- raise warning; -- raise the original exception as warning instead error (так НЕ работает)
-        raise warning using
-            message = exception_message,
-            detail  = concat_ws(E'\n',
-                            nullif(exception_detail, ''),
-                            -- протоколируем строку подключения целиком, потому что пароль должен храниться в файле .pgpass
-                            'connection_str: ' || connection_str,
-                            'CONTEXT: ' || nullif(exception_context, '')
-                      ),
-            hint    = exception_hint,
-            errcode = exception_sqlstate,
-            constraint  = exception_constraint,
-            schema      = exception_schema,
-            table       = exception_table,
-            column      = exception_column,
-            datatype    = exception_datatype;
 end;
-$func$;
 
 comment on function pro.ping(connection_str text) is 'Get remote IP, latency and clock time difference between current and remote servers';
+
+/*
+-- тестирование
+select * from pro.ping('');               -- позитивное по сокету
+select * from pro.ping('host=localhost'); -- позитивное по сети
+select * from pro.ping('host=unknown');   -- негативное по сети
+*/
 
 /*
 Пример тестирования для очень плохой сети и нагруженной СУБД:

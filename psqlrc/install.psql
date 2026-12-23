@@ -56,6 +56,7 @@ CREATE SCHEMA pro;
 \include :script_dir/install/pro.interval_pretty.sql
 \include :script_dir/install/pro.size_pretty.sql
 \include :script_dir/install/pro.resolve_hosts.sql
+\include :script_dir/install/pro.dblink_safe.sql
 \include :script_dir/install/pro.ping.sql
 \include :script_dir/install/pro.cluster_topology.sql
 \include :script_dir/log_read.sql
@@ -77,6 +78,7 @@ ALTER FUNCTION pro.size_pretty(numeric) OWNER TO postgres;
 ALTER SERVER file_srv OWNER TO postgres;
 ALTER FOREIGN TABLE pro.resolve_hosts OWNER TO postgres;
 ALTER FUNCTION pro.resolve_hosts() OWNER TO postgres;
+ALTER FUNCTION pro.dblink_safe(connection_str text, query_str text) OWNER TO postgres;
 ALTER FUNCTION pro.ping(connection_str text) OWNER TO postgres;
 ALTER VIEW pro.cluster_topology OWNER TO postgres;
 ALTER FUNCTION pro.cluster_topology() OWNER TO postgres;
@@ -112,6 +114,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA pro TO psqlrc_role;
 -- права на функции раздаём отдельно на каждую функцию!
 GRANT EXECUTE ON FUNCTION pro.os() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.resolve_hosts() TO psqlrc_role;
+GRANT EXECUTE ON FUNCTION pro.dblink_safe(connection_str text, query_str text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.ping(connection_str text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.connstring_parse(text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.interval_pretty(interval) TO psqlrc_role;
