@@ -128,9 +128,9 @@ order by t.path nulls last, n.id;
 \if :biha_referee_need
     \echo :hint'HINT: BiHA total nodes = 2, so а referee need':reset
 \elif :biha_nquorum_error
-    \echo :warn'WARNING: BiHA split-brain prevent: node_id=':biha_node_id', current nquorum = ':biha_nquorum', expected nquorum = ':biha_nquorum:reset
+    \echo :warn'WARNING: BiHA incorrect configuration prevent: node_id=':biha_node_id', current nquorum = ':biha_nquorum', expected nquorum = ':biha_nquorum_expected:reset
 \elif :biha_minnodes_error
-    \echo :warn'WARNING: BiHA split-brain prevent: node_id=':biha_node_id', current minnodes = ':biha_minnodes', expected minnodes = ':biha_minnodes:reset
+    \echo :warn'WARNING: BiHA incorrect configuration prevent: node_id=':biha_node_id', current minnodes = ':biha_minnodes', expected minnodes = ':biha_minnodes_expected:reset
 \endif
 
 \unset title
