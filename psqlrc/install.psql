@@ -28,6 +28,21 @@
     \password psqlrc_user
 \endif
 
+\echo 'Check roles and users attributes'
+
+DO $guard$
+BEGIN
+    IF EXISTS (SELECT FROM pg_roles
+                WHERE rolname = 'psqlrc_role' AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
+        RAISE EXCEPTION 'role "psqlrc_role" has unsafe attributes';
+    END IF;
+    IF EXISTS (SELECT FROM pg_roles
+                WHERE rolname = 'psqlrc_user' AND (NOT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
+        RAISE EXCEPTION 'user "psqlrc_user" has unsafe attributes';
+    END IF;
+END
+$guard$;
+
 ------------------------------------------------------------------------------------------------------------------------
 \echo :head'Grant privileges to global objects':reset
 
@@ -114,7 +129,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA pro TO psqlrc_role;
 -- права на функции раздаём отдельно на каждую функцию!
 GRANT EXECUTE ON FUNCTION pro.os() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.resolve_hosts() TO psqlrc_role;
-GRANT EXECUTE ON FUNCTION pro.dblink_safe(connection_str text, query_str text) TO psqlrc_role;
+--GRANT EXECUTE ON FUNCTION pro.dblink_safe(connection_str text, query_str text) TO psqlrc_role; -- выдавать права на эту функцию нельзя и избыточно!
 GRANT EXECUTE ON FUNCTION pro.ping(connection_str text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.connstring_parse(text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.interval_pretty(interval) TO psqlrc_role;
