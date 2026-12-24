@@ -544,7 +544,7 @@ select
 
     \if :{?log_directory_mounted_to}
         \if `test :'log_directory_mounted_to' = '/' && echo 1 || echo 0`
-            \echo :warn'WARNING: log directory ':"log_directory" mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
+            \echo :warn'WARNING: log directory ':"log_directory"' mounted to "/", it is recommended to create a separate partition with a dedicated quota of free space':reset
         \endif
         select :'log_directory_mounted_to' = :'data_directory_mounted_to' as flag \gset
         \if :flag
