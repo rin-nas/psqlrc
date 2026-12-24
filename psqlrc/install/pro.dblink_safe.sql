@@ -9,10 +9,10 @@ create function pro.dblink_safe(
     query_str text       -- SQL запрос для выполнения на удалённом сервере
 )
     returns setof jsonb
-    volatile -- !!!
+    volatile             -- is inherited from dblink()
     returns null on null input
-    parallel safe
-    security invoker
+    parallel restricted  -- is inherited from dblink()
+    security invoker     -- is inherited from dblink()
     language plpgsql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
 as $func$
