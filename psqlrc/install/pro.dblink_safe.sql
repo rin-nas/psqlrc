@@ -12,7 +12,7 @@ create function pro.dblink_safe(
     volatile -- !!!
     returns null on null input
     parallel safe
-    SECURITY DEFINER -- due dblink() restriction reason: avoid pass password in connection string, read it from file "~/.pgpass"
+    security invoker
     language plpgsql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
 as $func$
