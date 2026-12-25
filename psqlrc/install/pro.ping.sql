@@ -29,10 +29,11 @@
 
 CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 
--- drop function if exists pro.ping(connection_str text);
+-- drop function if exists pro.ping(connection_str text, timeout text);
 
 create function pro.ping(
     connection_str text,  -- строка подключения к удалённому серверу
+    timeout        text default '0', -- ограничение длительности ответа; если 0, то отключено
     remote_addr out inet, -- для подключения по хосту узнаём его IP
     latency     out interval, -- задержка (длительность отправки пакета туда и обратно)
     time_diff   out interval, -- разница во времени между локальным и удалённым сервером
@@ -60,7 +61,8 @@ begin atomic
                            clock_timestamp()  as remote_connection_end
                        from pg_stat_activity as a
                        where a.pid = pg_backend_pid()
-                   $sql$
+                   $sql$,
+                   ping.timeout
              ) as j(data),
              jsonb_to_record(j.data) as s (
                  remote_addr             inet,
@@ -79,7 +81,7 @@ begin atomic
          coalesce(p.remote_connection_end/*T3*/ - p.remote_connection_start/*T2*/) as d2(remote_duration);
 end;
 
-comment on function pro.ping(connection_str text) is 'Get remote IP, latency and clock time difference between current and remote servers';
+comment on function pro.ping(connection_str text, timeout text) is 'Get remote IP, latency and clock time difference between current and remote servers';
 
 /*
 -- тестирование
