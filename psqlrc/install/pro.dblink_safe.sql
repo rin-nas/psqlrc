@@ -2,11 +2,12 @@
 
 CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 
--- drop function if exists pro.dblink_safe(connection_str text, query_str text);
+-- drop function if exists pro.dblink_safe(connection_str text, query text, timeout text);
 
 create function pro.dblink_safe(
     connection_str text, -- строка подключения к удалённому серверу
-    query_str text       -- SQL запрос для выполнения на удалённом сервере
+    query          text, -- SQL запрос для выполнения на удалённом сервере через dblink()
+    timeout        text default '0' -- ограничение длительности выполнения локального запроса dblink(); если 0, то отключено
 )
     returns setof jsonb
     volatile             -- is inherited from dblink()
@@ -17,6 +18,7 @@ create function pro.dblink_safe(
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
 as $func$
 declare
+    param_timeout        text;
     exception_sqlstate   text;
     exception_message    text;
     exception_detail     text;
@@ -28,10 +30,18 @@ declare
     exception_datatype   text;
     exception_context    text;
 begin
+    if timeout != '0' then
+        param_timeout := case when current_setting('server_version_num')::int >= 170000
+                              then 'transaction_timeout' -- общее ограничение длительности транзакции (явной или неявной), независимо от того, выполняется запрос или пауза
+                              else 'statement_timeout'   -- ограничение длительности выполнения одного запроса
+                         end;
+        perform set_config(param_timeout, dblink_safe.timeout, true/*is_local*/);
+    end if;
+
     return query
     select * from pro.dblink( -- в случае недоступности сетевого соединения dblink() возвратит ошибку
-        connection_str,
-        format('select to_jsonb(_t) from (%s) as _t', query_str),
+        dblink_safe.connection_str,
+        format('select to_jsonb(_t) from (%s) as _t', dblink_safe.query),
         true --fail_on_error
     ) as t(data jsonb);
 exception
@@ -73,14 +83,20 @@ exception
 end;
 $func$;
 
-comment on function pro.dblink_safe(connection_str text, query_str text) is 'Like dbink(), but returns empty set and warning instead error';
+comment on function pro.dblink_safe(connection_str text, query text, timeout text) is 'Like dbink(), but returns empty set and warning instead error';
 
 /*
--- тестирование
-
+-- тестирование возвращаемого результата
 select r.*
 from pro.dblink_safe('', $$
     select 1 as id, '9 days 8 hours 1ms'::interval as i, now() as t, true as b, '127.0.0.1' as ip
-$$) as j(data),
+$$, '1s') as j(data),
 jsonb_to_record(j.data) as r(id integer, i interval, t timestamptz, b bool, ip inet);
+
+-- тестирование ограничения длительности выполнения локального запроса
+select pro.dblink_safe('', 'select pg_sleep(5)', '2s');
+
+-- тестирование ограничения длительности выполнения удалённого запроса
+select pro.dblink_safe($$options='--transaction_timeout=2s'$$, 'select pg_sleep(5)');
+select pro.dblink_safe($$options='--statement_timeout=2s'$$, 'select pg_sleep(5)');
 */
