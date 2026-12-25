@@ -292,7 +292,7 @@ create function pro.cluster_topology()
     returns setof pro.cluster_topology
     volatile -- !!!
     returns null on null input
-    parallel safe
+    parallel restricted
     SECURITY DEFINER
     language sql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks

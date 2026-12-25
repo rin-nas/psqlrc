@@ -62,6 +62,7 @@ GRANT psqlrc_role TO psqlrc_user;
 
 \if :schema_pro_exists
     \echo :warn'schema "pro" already exists, skipped':reset
+    -- \quit для короткой команды :INSTALL и других не завершает весь процесс psql, а просто прерывает работу этого файла.
     \quit
 \endif
 

@@ -42,7 +42,7 @@ create function pro.ping(
     returns record
     volatile -- !!!
     returns null on null input
-    parallel safe
+    parallel restricted
     SECURITY DEFINER -- due dblink() restriction reason: avoid pass password in connection string, read it from file "~/.pgpass"
     language sql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks

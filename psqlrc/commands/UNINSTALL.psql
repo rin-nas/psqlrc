@@ -1,6 +1,7 @@
 \if :{?hint}
 \else
     \echo 'Файл "~postgres/.psqlrc" не загружен или не хватило прав доступа. Пройдите все шаги инсталляции с начала!'
+    -- \quit для короткой команды :UNINSTALL и других не завершает весь процесс psql, а просто прерывает работу этого файла.
     \quit
 \endif
 
@@ -37,6 +38,7 @@ DROP DATABASE IF EXISTS psqlrc_db WITH (FORCE);
     \echo
     \echo :head'Database ':"DBNAME":reset
     DROP SCHEMA IF EXISTS pro CASCADE;
+    REVOKE psqlrc_role FROM biha_replication_user;
 \endif
 
 \echo
