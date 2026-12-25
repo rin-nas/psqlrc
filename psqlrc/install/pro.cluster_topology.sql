@@ -21,7 +21,7 @@ m as (
          coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                    from pro.connstring_parse(t.primary_conninfo) as cs
                    where cs.name in ('host', 'hostaddr', 'port'))
-                  || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') as q(conninfo),
+                  || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3 options=--transaction_timeout=30s') as q(conninfo),
          coalesce(inet_server_addr(), '127.0.0.1'::inet)            as a(addr),
          coalesce(inet_server_port(), current_setting('port')::int) as p(port)
     union all
@@ -41,8 +41,9 @@ m as (
                       coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                                 from pro.connstring_parse(t.primary_conninfo) as cs
                                 where cs.name in ('host', 'hostaddr', 'port'))
-                               || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3') q(conninfo)
-             $sql$
+                               || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step1 connect_timeout=3 options=--transaction_timeout=30s') q(conninfo)
+             $sql$,
+             '30s' --timeout
          ) as j(data),
          jsonb_to_record(j.data) as d (
             is_primary bool,
@@ -94,7 +95,7 @@ m as (
            array_append(r.path, hp.host_port) as path
     from r,
          pro.dblink_safe(
-             format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step2.%s connect_timeout=3', r.addr, r.port, r.level),
+             format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step2.%s connect_timeout=3 options=--transaction_timeout=30s', r.addr, r.port, r.level),
              $sql$
                  select w.last_lsn,
                         pg_sr,
@@ -104,7 +105,8 @@ m as (
                  from pg_stat_replication as pg_sr                                        -- https://postgrespro.ru/docs/postgresql/current/monitoring-stats#MONITORING-PG-STAT-REPLICATION-VIEW
                  left join pg_replication_slots as pg_rs on pg_sr.pid = pg_rs.active_pid  -- https://postgrespro.ru/docs/postgresql/current/view-pg-replication-slots
                  cross join coalesce(case when pg_is_in_recovery() then pg_last_wal_receive_lsn() else pg_current_wal_lsn() end) as w(last_lsn)
-             $sql$
+             $sql$,
+             '30s' --timeout
          ) as j(data),
          jsonb_to_record(j.data) as d (
                 last_lsn       pg_lsn,
@@ -128,7 +130,7 @@ m as (
         d.*
     from r,
          pro.dblink_safe(
-           format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3', r.addr, r.port, r.level),
+           format('host=%s port=%s dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_step3.%s connect_timeout=3 options=--transaction_timeout=30s', r.addr, r.port, r.level),
            $sql$
                with guc as (
                    select jsonb_object_agg_strict(name, nullif(trim(setting), '')) as pg_settings
@@ -193,9 +195,11 @@ m as (
                         (select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                          from pro.connstring_parse(guc.pg_settings->>'primary_conninfo') as cs
                          where cs.name in ('host', 'hostaddr', 'port'))
-                        || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_ping connect_timeout=3'
+                        || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology_ping connect_timeout=3 options=--transaction_timeout=30s',
+                        '30s' --timeout
                     ) as ping
-           $sql$
+           $sql$,
+           '30s' --timeout
          ) as j(data),
          jsonb_to_record(j.data) as d (
                 started_at   timestamptz,

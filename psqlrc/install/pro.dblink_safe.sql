@@ -30,7 +30,7 @@ declare
     exception_datatype   text;
     exception_context    text;
 begin
-    if timeout != '0' then
+    if dblink_safe.timeout != '0' then
         param_timeout := case when current_setting('server_version_num')::int >= 170000
                               then 'transaction_timeout' -- общее ограничение длительности транзакции (явной или неявной), независимо от того, выполняется запрос или пауза
                               else 'statement_timeout'   -- ограничение длительности выполнения одного запроса
@@ -97,6 +97,6 @@ jsonb_to_record(j.data) as r(id integer, i interval, t timestamptz, b bool, ip i
 select pro.dblink_safe('', 'select pg_sleep(5)', '2s');
 
 -- тестирование ограничения длительности выполнения удалённого запроса
-select pro.dblink_safe($$options='--transaction_timeout=2s'$$, 'select pg_sleep(5)');
-select pro.dblink_safe($$options='--statement_timeout=2s'$$, 'select pg_sleep(5)');
+select pro.dblink_safe('options=--transaction_timeout=2s', 'select pg_sleep(5)');
+select pro.dblink_safe('options=--statement_timeout=2s', 'select pg_sleep(5)');
 */
