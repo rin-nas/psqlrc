@@ -68,6 +68,8 @@ GRANT psqlrc_role TO psqlrc_user;
 
 CREATE SCHEMA pro;
 \include :script_dir/install/pro.os.sql
+\include :script_dir/install/pro.shell_exec.sql
+\include :script_dir/install/pro.reverse_dns.sql
 \include :script_dir/install/pro.connstring_parse.sql
 \include :script_dir/install/pro.interval_pretty.sql
 \include :script_dir/install/pro.size_pretty.sql
@@ -87,6 +89,8 @@ CREATE SCHEMA pro;
 ALTER SCHEMA pro OWNER TO postgres;
 --ALTER EXTENSION {ext_name} OWNER TO postgres; -- command does not implemented
 ALTER FUNCTION pro.os() OWNER TO postgres;
+ALTER FUNCTION pro.shell_exec(command text) OWNER TO postgres;
+ALTER FUNCTION pro.reverse_dns(addr inet) OWNER TO postgres;
 ALTER FUNCTION pro.connstring_parse(text) OWNER TO postgres;
 ALTER FUNCTION pro.interval_pretty(interval) OWNER TO postgres;
 ALTER FUNCTION pro.size_pretty(bigint) OWNER TO postgres;
@@ -127,13 +131,18 @@ REVOKE ALL ON ALL ROUTINES  IN SCHEMA pro FROM PUBLIC; -- ROUTINES = FUNCTIONS =
 GRANT CONNECT ON DATABASE psqlrc_db TO psqlrc_role;
 GRANT USAGE ON SCHEMA pro TO psqlrc_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA pro TO psqlrc_role;
--- права на функции раздаём отдельно на каждую функцию!
+-- права на функции раздаём индивидуально на каждую функцию!
 GRANT EXECUTE ON FUNCTION pro.os() TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.resolve_hosts() TO psqlrc_role;
---GRANT EXECUTE ON FUNCTION pro.dblink_safe(connection_str text, query_str text, timeout text) TO psqlrc_role; -- выдавать права на эту функцию нельзя и избыточно!
 GRANT EXECUTE ON FUNCTION pro.ping(connection_str text, timeout text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.connstring_parse(text) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.interval_pretty(interval) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.size_pretty(bigint) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.size_pretty(numeric) TO psqlrc_role;
 GRANT EXECUTE ON FUNCTION pro.cluster_topology() TO psqlrc_role;
+/*
+-- выдавать права на эти функции нельзя и избыточно, т.к. они выполняются не напрямую, а из других функций!
+GRANT EXECUTE ON FUNCTION pro.shell_exec(command text) TO psqlrc_role;
+GRANT EXECUTE ON FUNCTION pro.reverse_dns(addr inet) TO psqlrc_role;
+GRANT EXECUTE ON FUNCTION pro.dblink_safe(connection_str text, query_str text, timeout text) TO psqlrc_role;
+*/

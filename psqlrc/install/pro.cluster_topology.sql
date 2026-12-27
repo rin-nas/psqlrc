@@ -86,7 +86,8 @@ m as (
            )                     as is_postgres,
            r.addr                as parent_addr,
            (d.pg_sr).client_addr as addr,
-           r.port,
+           -- в правилах хорошего тона использовать одинаковый порт на разных узлах
+           r.port, -- наследуем порт, потому что (d.pg_sr).client_port использовать нельзя, т.к. это порт на отправителе (например 46000 или 38128)
            d.last_lsn,
            d.pg_sr,
            d.pg_rs,
@@ -252,16 +253,20 @@ m as (
     from t,
         coalesce(
             -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
-            (select tt.ping_remote_addr from t as tt where t.is_primary and tt.level = 2 and tt.ping_remote_addr != '127.0.0.1' limit 1),
+            (select tt.ping_remote_addr from t as tt where t.is_primary and tt.level = 2 and tt.ping_remote_addr != '127.0.0.1'::inet limit 1),
             t.addr
         ) as a(real_addr),
         coalesce(
+            (select cs.value
+             from pro.connstring_parse(t.pg_settings->>'primary_conninfo') as cs
+             where cs.name = 'host' and cs.value !~ '^\d+\.\d+\.\d+\.\d+$'),
             split_part(t.os_hostname, '.', 1), -- sub.domain.com -> sub
             (select rh.host from rh where rh.addr = a.real_addr limit 1), --resolves addr to host
             (t.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
         ) as h(real_host)
 )
 --select * from p; -- для отладки
+
 select
     p.level,
     p.is_primary,
