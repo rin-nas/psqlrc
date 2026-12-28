@@ -38,9 +38,10 @@ begin atomic
             Эта функция напрямую вызывает системную функцию C-библиотеки (getnameinfo() из glibc в Linux), поэтому время ожидания определяется настройками резолвера операционной системы:
             Linux (/etc/resolv.conf): По умолчанию используется таймаут 5 секунд на одну попытку (options timeout:5) и 2 попытки (options attempts:2) на каждый DNS-сервер.
             */
-            select array_agg(trim(s.stdout, E' \n.'))
+            select array_agg(t.stdout)
             from pro.shell_exec(format('python3 -c "import socket; print(socket.getnameinfo((%L, 0), socket.NI_NAMEREQD)[0])"', reverse_dns.addr)) as s
-            where s.exit_code = '0' and trim(s.stdout, E' \n.') != ''
+            inner join trim(s.stdout, E' \n.') as t(stdout) on t.stdout != ''
+            where s.exit_code = '0'
         ),
         array[]::text[] -- пустое множество
     );

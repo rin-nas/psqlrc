@@ -3,7 +3,7 @@
 /*
 Using DISTINCT implicitly sorts the array. 
 If the relative order of the array elements needs to be preserved while removing duplicates, 
-the function can be designed like the following: (should work from 9.4 onwards)
+the function can be designed like the following:
 */
 CREATE FUNCTION pro.array_unique_stable(anyarray)
     returns anyarray
