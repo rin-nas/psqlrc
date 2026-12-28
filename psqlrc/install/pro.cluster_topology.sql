@@ -33,10 +33,10 @@ m as (
              m.conninfo,
              $sql$
                  select
-                     not pg_is_in_recovery(),
+                     not pg_is_in_recovery() as is_primary,
                      q.conninfo,
-                     inet_server_addr(),
-                     inet_server_port()
+                     inet_server_addr() as addr,
+                     inet_server_port() as port
                  from nullif(trim(current_setting('primary_conninfo')), '') as t(primary_conninfo),
                       coalesce((select string_agg(concat(cs.name, '=', cs.value), ' ' order by cs.pos)
                                 from pro.connstring_parse(t.primary_conninfo) as cs
