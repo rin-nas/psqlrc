@@ -134,9 +134,11 @@ JOIN biha.config()       AS c ON c.id = s.id
 JOIN biha.monitoring()   AS m ON m.id = s.id
 \if `echo ':biha_config_columns' | grep -qx 'biha_listen_addresses' && echo 1 || echo 0`
 \else
-    -- обработка случая, когда в n.host находится IP вместо хоста
     CROSS JOIN coalesce(
-        (select rh.host from resolve_hosts as rh where host(rh.addr) = n.host limit 1),
+        case when n.host !~ '^\d+\.\d+\.\d+\.\d+$' then n.host end,
+        -- обработка случая, когда в n.host находится IP вместо хоста
+        array_to_string(pro.reverse_dns(n.host::inet), ', '), -- remote DNS resolve
+        array_to_string((select rh.host from resolve_hosts as rh where host(rh.addr) = n.host), ', '), -- local file /etc/hosts resolve
         n.host
     ) AS z(host)
 \endif
