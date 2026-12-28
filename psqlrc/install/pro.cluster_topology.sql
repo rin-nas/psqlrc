@@ -248,22 +248,26 @@ m as (
 , p as (
     select
         a.real_addr,
-        h.real_host,
+        h.real_hosts,
         t.*
     from t,
         coalesce(
+            case when t.addr != '127.0.0.1'::inet then t.addr end,
             -- для узла с ролью "мастер" показываем внешний IP вместо локального IP 127.0.0.1
             (select tt.ping_remote_addr from t as tt where t.is_primary and tt.level = 2 and tt.ping_remote_addr != '127.0.0.1'::inet limit 1),
+            t.os_addrs[1], -- в случае нескольких IP так делать не очень корректно, но это лучше, чем никак
             t.addr
         ) as a(real_addr),
-        coalesce(
-            (select cs.value
-             from pro.connstring_parse(t.pg_settings->>'primary_conninfo') as cs
-             where cs.name = 'host' and cs.value !~ '^\d+\.\d+\.\d+\.\d+$'),
-            split_part(t.os_hostname, '.', 1), -- sub.domain.com -> sub
-            (select rh.host from rh where rh.addr = a.real_addr limit 1), --resolves addr to host
-            (t.pg_sr).client_hostname -- это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname
-        ) as h(real_host)
+        -- resolves addr to hosts
+        pro.array_unique_stable(
+            pro.reverse_dns(a.real_addr) -- remote DNS resolve
+            || (select array_agg(rh.host) from rh where rh.addr = a.real_addr) -- local file /etc/hosts resolve
+            || array[
+                (t.pg_sr).client_hostname, -- PostgreSQL resolve (это поле будет не null только в случае соединений по IP и только при включённом режиме log_hostname)
+                split_part(t.os_hostname, '.', 1) -- OS hostname resolve (sub.domain.com -> sub)
+            ]::text[],
+            true -- drop nulls
+        ) as h(real_hosts)
 )
 --select * from p; -- для отладки
 
@@ -271,9 +275,9 @@ select
     p.level,
     p.is_primary,
     p.is_postgres,
-    parent.real_host as parent_host,
+    parent.real_hosts as parent_hosts,
     parent.real_addr as parent_addr,
-    p.real_host as host,
+    p.real_hosts as hosts,
     p.real_addr as addr,
     p.port,
     p.last_lsn, p.receive_uptime, p.reply_ago,
@@ -287,7 +291,7 @@ select
     p.path
 from p
 left join lateral (
-    select pp.real_host, pp.real_addr
+    select pp.real_hosts, pp.real_addr
     from p as pp
     where pp.addr = p.parent_addr
     limit 1
