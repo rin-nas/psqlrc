@@ -170,7 +170,9 @@ psql -v pro=0 -q -f ~/psqlrc/commands/INSTALL.psql
 
 # 4) на каждом узле кластера добавьте пароль для базы psqlrc_db и пользователя psqlrc_user в файл .pgpass
 set +o history  # отключаем запись истории введённых команд, чтобы не скомпрометировать пароль
-echo '*:*:psqlrc_db:psqlrc_user:my_secret' >> ~/.pgpass && chmod 600 ~/.pgpass
+echo '*:*:psqlrc_db:psqlrc_user:my_secret' >> ~/.pgpass 
+echo '*:*:biha_db:psqlrc_user:my_secret' >> ~/.pgpass # если имеется база biha_db
+chmod 600 ~/.pgpass  
 set -o history  # включаем запись истории введённых команд
 ```
 
