@@ -40,7 +40,7 @@ select
     ) as U&"role\000Aversion",
 
     concat(
-        case when level > 1 then repeat(' ', (level - 2) * 3) || '└─ ' end, coalesce(host, '[local]'),
+        case when level > 1 then repeat(' ', (level - 2) * 3) || '└─ ' end, coalesce(array_to_string(hosts, ', '), '[local]'),
         E'\n',
         case when level > 1 then repeat(' ', (level - 2) * 3) || '   ' end, host(addr)
     ) as U&"host\000Aaddr",
