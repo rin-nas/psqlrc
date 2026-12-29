@@ -44,7 +44,7 @@ create function pro.ping(
     volatile -- !!!
     returns null on null input
     parallel restricted
-    SECURITY DEFINER -- due dblink() restriction reason: avoid pass password in connection string, read it from file "~/.pgpass"
+    SECURITY DEFINER -- выполняем под postgres, чтобы не выдавать право EXECUTE на функцию dblink_safe() обычному пользователю
     language sql
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
 begin atomic
@@ -62,7 +62,8 @@ begin atomic
                        from pg_stat_activity as a
                        where a.pid = pg_backend_pid()
                    $sql$,
-                   ping.timeout
+                   ping.timeout,
+                   true --is_disconnect
              ) as j(data),
              jsonb_to_record(j.data) as s (
                  remote_addr             inet,
