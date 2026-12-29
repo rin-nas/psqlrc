@@ -43,7 +43,8 @@ m as (
                                 where cs.name in ('host', 'hostaddr', 'port'))
                                || ' dbname=psqlrc_db user=psqlrc_user application_name=cluster_topology connect_timeout=3 options=--transaction_timeout=30s') q(conninfo)
              $sql$,
-             '30s' --timeout
+             '30s', --timeout
+             false --is_disconnect
          ) as j(data),
          jsonb_to_record(j.data) as d (
             is_primary bool,

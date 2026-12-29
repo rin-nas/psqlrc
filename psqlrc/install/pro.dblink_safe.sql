@@ -50,6 +50,8 @@ begin
             Если такая возможность нужна обычным пользователям, следует воспользоваться функцией dblink_connect_u.
         */
         perform pro.dblink_connect(conn_name, dblink_safe.conn_str);
+        --raise warning E'%\n%', conn_str, query;
+    --else raise warning E'CONNECTED %\n%', conn_str, query;
     end if;
 
     return query -- не выполняет возврат из функции, а просто добавляет строки в результирующее множество
