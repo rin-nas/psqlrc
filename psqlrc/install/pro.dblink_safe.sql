@@ -5,10 +5,11 @@ CREATE EXTENSION IF NOT EXISTS dblink SCHEMA pro;
 -- drop function if exists pro.dblink_safe(conn_str text, query text, timeout text, is_disconnect boolean);
 
 create function pro.dblink_safe(
-    conn_str text, -- строка подключения к удалённому серверу
-    query    text, -- SQL запрос для выполнения на удалённом сервере через dblink()
-    timeout  text default '0', -- ограничение длительности выполнения локального запроса dblink(); если 0, то отключено
-    is_disconnect boolean default true -- закрывать соединение или оставить для возможности повторного переиспользования
+    conn_str      text,                -- строка подключения к удалённому серверу
+    query         text,                -- SQL запрос для выполнения на удалённом сервере через dblink()
+    timeout       text default '0',    -- ограничение длительности выполнения локального запроса dblink(); если 0, то отключено
+    is_disconnect boolean default true -- закрыть соединение или оставить для возможности повторного переиспользования с тем же conn_str
+                                       -- повторное переиспользование экономит время на подключение к СУБД и ускоряет выполнение удалённых запросов
 )
     returns setof jsonb
     volatile             -- is inherited from dblink()
@@ -19,7 +20,10 @@ create function pro.dblink_safe(
     set search_path = 'pg_catalog, pg_temp' -- prevent SQL injection and privilege escalation attacks
 as $func$
 declare
-    conn_name            text := 'conn_' || case when dblink_safe.is_disconnect then extract('epoch' from clock_timestamp())::text else md5(conn_str) end;
+    conn_name            text := 'conn_' || case when dblink_safe.is_disconnect
+                                                 then extract('epoch' from clock_timestamp())::text
+                                                 else md5(conn_str)
+                                            end;
     param_timeout        text;
     exception_sqlstate   text;
     exception_message    text;
@@ -43,11 +47,11 @@ begin
     -- повторное переиспользование уже существующего подключения
     if dblink_safe.is_disconnect or array_position(pro.dblink_get_connections(), conn_name) is null then
         /*
-        Доступ к файлу "~/.pgpass" возможен только под суперпользователем!
+        Из dblink_connect() доступ к файлу "~/.pgpass" возможен только под суперпользователем!
         https://postgrespro.ru/docs/postgresql/current/contrib-dblink-connect :
-            Использовать dblink_connect для создания подключений, не требующих аутентификации по паролю,
+            Использовать dblink_connect() для создания подключений, не требующих аутентификации по паролю,
             сквозной аутентификации SCRAM или аутентификации GSSAPI, разрешено только суперпользователям.
-            Если такая возможность нужна обычным пользователям, следует воспользоваться функцией dblink_connect_u.
+            Если такая возможность нужна обычным пользователям, следует воспользоваться функцией dblink_connect_u().
         */
         perform pro.dblink_connect(conn_name, dblink_safe.conn_str);
         --raise warning E'%\n%', conn_str, query;
@@ -103,7 +107,12 @@ exception
 end;
 $func$;
 
-comment on function pro.dblink_safe(conn_str text, query text, timeout text, is_disconnect boolean) is 'Like dbink(), but returns empty set and warning instead error';
+comment on function pro.dblink_safe(
+    conn_str      text,
+    query         text,
+    timeout       text,
+    is_disconnect boolean
+) is 'Like dbink(), but returns empty set and warning instead error';
 
 /*
 -- тестирование возвращаемого результата
